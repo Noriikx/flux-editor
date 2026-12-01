@@ -1,7 +1,6 @@
 // Runs Flux for Android in the Android emulator on GitHub and checks the parts that only work on a real Android:
 // opening a video, the timeline pictures and waveform, sound at 2x speed, export to MP4, saving to the gallery.
-// Needs: adb on PATH, the debug app installed and started, ffmpeg/ffprobe, and playwright-core.
-import { chromium } from 'playwright-core';
+// Needs: adb on PATH, the debug app installed and started, ffmpeg/ffprobe and Node 22 (talks to the WebView over CDP directly).
 import { execFileSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
 
@@ -27,13 +26,49 @@ for (let i = 0; i < 30 && !sock; i++) {
 }
 if (!sock) { console.log('no WebView debug socket'); process.exit(1); }
 adb('forward', 'tcp:9333', 'localabstract:' + sock);
-const browser = await chromium.connectOverCDP('http://127.0.0.1:9333');
-let page = null;
-for (let i = 0; i < 30 && !page; i++) { for (const c of browser.contexts()) for (const p of c.pages()) if (p.url().includes('appassets')) page = p; if (!page) await sleep(1000); }
-check('editor page found', page, page && page.url());
+// a tiny CDP page client (WebView doesn't allow Playwright's browser-level setup)
+async function openPage() {
+  for (let i = 0; i < 30; i++) {
+    try {
+      const list = await (await fetch('http://127.0.0.1:9333/json')).json();
+      const t = list.find((x) => x.type === 'page' && String(x.url).includes('appassets'));
+      if (t) return t;
+    } catch {}
+    await sleep(1000);
+  }
+  return null;
+}
+const target = await openPage();
+check('editor page found', target, target && target.url);
+if (!target) { fs.writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 1)); process.exit(1); }
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((ok, bad) => { ws.onopen = ok; ws.onerror = bad; });
+let seq = 0; const waiting = new Map(); const listeners = [];
+ws.onmessage = (ev) => {
+  const m = JSON.parse(ev.data);
+  if (m.id && waiting.has(m.id)) { const w = waiting.get(m.id); waiting.delete(m.id); m.error ? w.bad(new Error(m.error.message)) : w.ok(m.result); }
+  else if (m.method) for (const l of listeners) l(m);
+};
+const send = (method, params = {}) => new Promise((ok, bad) => { const id = ++seq; waiting.set(id, { ok, bad }); ws.send(JSON.stringify({ id, method, params })); });
 const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
+listeners.push((m) => {
+  if (m.method === 'Runtime.exceptionThrown') errors.push(((m.params.exceptionDetails.exception || {}).description || m.params.exceptionDetails.text || '').slice(0, 300));
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 300));
+});
+await send('Runtime.enable');
+await send('Page.enable').catch(() => {});
+const page = {
+  url: () => target.url,
+  async evaluate(fn, arg) {
+    const r = await send('Runtime.evaluate', { expression: `(${fn})(${arg === undefined ? '' : JSON.stringify(arg)})`, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error('page: ' + ((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text));
+    return r.result.value;
+  },
+  async screenshot({ path }) {
+    try { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path, Buffer.from(r.data, 'base64')); }
+    catch { try { execSync(`adb exec-out screencap -p > "${path}"`); } catch {} }
+  },
+};
 await sleep(3000);
 await page.screenshot({ path: `${OUT}/1-home.png` });
 
@@ -124,7 +159,7 @@ await sleep(1500);
 await page.screenshot({ path: `${OUT}/4-home.png` });
 check('no errors in the page', !errors.filter((e) => !/AudioContext|favicon|net::ERR|Failed to load resource/.test(e)).length, errors.slice(0, 10));
 fs.writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 2));
-await browser.close().catch(() => {});
+ws.close();
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
 process.exit(failed.length ? 1 : 0);
