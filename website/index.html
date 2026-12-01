@@ -4,73 +4,235 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Flux Video Editor</title>
-<meta name="description" content="Flux is a simple video editor for Windows and Mac. Cut, add music, captions and transitions in minutes.">
-<meta name="theme-color" content="#0b0a08">
+<meta name="description" content="Flux is a simple video editor for Windows, Mac and Android. Cut, add music, captions and transitions in minutes.">
+<meta name="theme-color" content="#5B3CF5">
 <link rel="icon" href="logo.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="preload" href="/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <style>
-/* Flux — "after hours" edit suite: warm black, champagne gold light, film-strand particles. */
+/* Flux — a 3D Flux icon turning on a violet stage, gliding between four poses as you scroll,
+   then the rest of the site on the deep ink of the icon itself. */
 :root {
-  --ink: #0b0a08;
-  --ink-2: #12100d;
-  --panel: #15130f;
-  --panel-2: #1c1914;
-  --line: rgba(240, 226, 196, .10);
-  --line-2: rgba(240, 226, 196, .18);
-  --text: #f3ece0;
-  --muted: #a69e8f;
-  --dim: #6f685c;
-  --gold: #d8b674;
-  --gold-hi: #f2dcae;
-  --gold-lo: #a9844a;
-  --gold-grad: linear-gradient(115deg, #f6e6c4 0%, #e0bf7f 38%, #b98f50 72%, #e9cf98 100%);
+  /* story stage */
+  --stage: #5B3CF5;
+  --deep: #1E0C7A;
+  --side: #4326D2;
+  --cream: #EEEAFF;
+  --sink: #0B0820;
+  --mark: #5B3CF5;
+  /* rest of the site (the icon's black, its chrome F) */
+  --ink: #0b0820;
+  --ink-2: #100c2a;
+  --panel: #130f2e;
+  --panel-2: #1a1540;
+  --line: rgba(206, 198, 255, .11);
+  --line-2: rgba(206, 198, 255, .2);
+  --text: #f3f1ff;
+  --muted: #a7a2c9;
+  --dim: #6f6a94;
+  --gold: #a594ff;
+  --gold-hi: #d9d2ff;
+  --gold-lo: #6c4ff5;
+  --gold-grad: linear-gradient(115deg, #f4f3fb 0%, #c9c2ff 36%, #7b61ff 70%, #dcd6ff 100%);
   --ease: cubic-bezier(.22, 1, .36, 1);
   --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --f-body: "Figtree", "Segoe UI", system-ui, sans-serif;
   --f-mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+  --u: min(100vw / 1440, 100vh / 900);
   color-scheme: dark;
 }
+@media (max-width: 819.98px), (max-aspect-ratio: 4/5) { :root { --u: min(100vw / 390, 100vh / 844); } }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { background: var(--deep); }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
 body { background: var(--ink); color: var(--text); font: 16px/1.6 var(--f-body); margin: 0; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-::selection { background: rgba(216, 182, 116, .35); color: #fff; }
+::selection { background: rgba(165, 148, 255, .4); color: #fff; }
 a { color: inherit; }
 img { max-width: 100%; height: auto; display: block; }
 .wrap { max-width: 1200px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.03em; }
-:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 8px; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 8px; }
 .gold { background: var(--gold-grad); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 8s ease-in-out infinite; }
 @keyframes sheen { 50% { background-position: 100% 0; } }
-/* fine film grain over everything */
-body::after { content: ""; position: fixed; inset: -50%; z-index: 60; pointer-events: none; opacity: .045;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grain 1.2s steps(6) infinite; }
-@keyframes grain { 0%{transform:translate(0,0)} 20%{transform:translate(-3%,2%)} 40%{transform:translate(2%,-3%)} 60%{transform:translate(-2%,-1%)} 80%{transform:translate(3%,3%)} }
 
-/* loader */
-.loader { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: var(--ink); transition: opacity .9s var(--ease), visibility .9s; }
-.loader.gone { opacity: 0; visibility: hidden; }
-.loader span { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 18px var(--gold); animation: pulse 1.1s ease-in-out infinite; }
-@keyframes pulse { 50% { transform: scale(.45); opacity: .45; } }
+/* ================= the story (four sections on the violet stage) ================= */
+.disp { font-family: var(--f-display); font-weight: 800; letter-spacing: -0.01em; }
+#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 6; pointer-events: none; display: block; }
+.sx { position: relative; height: 100vh; min-height: 620px; overflow: hidden; padding: 0;
+  background:
+    radial-gradient(var(--gs, 48% 60%) at var(--gp, 50% 46%), rgba(150, 122, 255, .95) 0%, rgba(124, 96, 252, .55) 30%, transparent 70%),
+    linear-gradient(90deg, var(--side) 0%, transparent 24%, transparent 76%, var(--side) 100%),
+    var(--stage); }
+#download { --gs: 48% 60%; --gp: 50% 46%; }
+#s2 { --gs: 44% 62%; --gp: 70% 58%; overflow: visible; }
+#s3 { --gs: 44% 60%; --gp: 28% 48%; overflow: visible; }
+#s4 { --gs: 44% 62%; --gp: 70% 55%; }
+/* the last story section melts into the ink of the rest of the site */
+#s4::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: linear-gradient(transparent, var(--sink)); pointer-events: none; }
+.stagefade { opacity: 0; filter: blur(24px); }
+.ui7 { z-index: 7; }
 
 /* nav */
-.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 50; padding-top: env(safe-area-inset-top, 0px); transition: background .4s, border-color .4s, backdrop-filter .4s; border-bottom: 1px solid transparent; }
-.nav.solid { background: rgba(11, 10, 8, .72); backdrop-filter: blur(16px) saturate(140%); border-bottom-color: var(--line); }
-.nav .wrap { display: flex; align-items: center; gap: 28px; height: 72px; }
-.brand { display: flex; align-items: center; gap: 11px; text-decoration: none; font-family: var(--f-display); font-weight: 700; font-size: 21px; letter-spacing: -.02em; }
-.brand img { width: 30px; height: 30px; border-radius: 8px; }
-.nav-links { display: flex; gap: 30px; margin-left: auto; font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
-.nav-links a { text-decoration: none; color: var(--muted); position: relative; transition: color .25s; }
-.nav-links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 1px; background: var(--gold); transform: scaleX(0); transform-origin: right; transition: transform .4s var(--ease); }
-.nav-links a:hover { color: var(--text); }
-.nav-links a:hover::after { transform: scaleX(1); transform-origin: left; }
+.sx-nav { position: absolute; z-index: 8; top: calc(40 * var(--u)); left: 0; right: 0; height: calc(50 * var(--u)); padding: 0 calc(56 * var(--u)); display: flex; align-items: center; justify-content: space-between; }
+.sx-logo { position: relative; display: flex; align-items: center; gap: calc(12 * var(--u)); text-decoration: none; color: #fff; padding-bottom: calc(6 * var(--u)); }
+.sx-logo img { width: calc(44 * var(--u)); height: calc(44 * var(--u)); border-radius: calc(11 * var(--u)); box-shadow: 0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(10, 4, 60, .35); }
+.sx-logo span { font: 800 calc(40 * var(--u))/1 var(--f-display); letter-spacing: -.03em; }
+.sx-logo svg { position: absolute; left: calc(56 * var(--u)); right: 0; bottom: calc(-6 * var(--u)); width: calc(100% - 56 * var(--u)); height: calc(14 * var(--u)); fill: #fff; }
+.sx-mid { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: flex; gap: calc(10 * var(--u)); }
+.pill { display: inline-flex; align-items: center; justify-content: center; height: calc(50 * var(--u)); padding: 0 calc(24 * var(--u)); border-radius: 999px; text-decoration: none; white-space: nowrap; font: 800 calc(19 * var(--u))/1 var(--f-display); letter-spacing: -.01em; transition: transform .5s var(--ease), background .35s, color .35s; }
+.pill.w { background: #fff; color: var(--sink); }
+.pill.k { background: var(--sink); color: #fff; }
+.pill:hover { transform: scale(1.04); }
+.sx-right { display: flex; align-items: center; gap: calc(10 * var(--u)); }
+.pill.shop { font: 700 calc(16 * var(--u))/1 var(--f-body); letter-spacing: .04em; }
+.circ { position: relative; flex: none; width: calc(50 * var(--u)); height: calc(50 * var(--u)); border-radius: 50%; background: var(--sink); display: grid; place-items: center; color: #fff; text-decoration: none; transition: transform .5s var(--ease); }
+.circ:hover { transform: scale(1.06); }
+.circ svg { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.circ b { position: absolute; top: calc(-8 * var(--u)); right: calc(-8 * var(--u)); min-width: calc(24 * var(--u)); height: calc(24 * var(--u)); padding: 0 calc(5 * var(--u)); border-radius: 999px; background: #0A0F2C; border: 2px solid var(--stage); color: #fff; font: 700 calc(11 * var(--u))/1 var(--f-body); display: grid; place-items: center; }
 
+/* vertical headline */
+.sx-h1 { position: absolute; z-index: 7; left: calc(40 * var(--u)); bottom: 28vh; margin: 0; font-size: calc(76 * var(--u)); line-height: .9; color: #fff; white-space: nowrap; transform-origin: left bottom; transform: rotate(-90deg) translateY(100%); }
+.sx-h1 span { display: block; }
+
+/* floating feature tiles (they pop in like stickers) */
+.tile { position: absolute; z-index: 7; width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); filter: drop-shadow(0 calc(16 * var(--u)) calc(18 * var(--u)) rgba(10, 4, 70, .35)); }
+.tile > div { width: 100%; height: 100%; border-radius: 26%; background: linear-gradient(160deg, #ffffff, var(--cream)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7%; transform: var(--t); color: var(--stage); }
+.tile svg { width: 40%; height: 40%; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.tile span { font: 800 calc(var(--s) * .1 * var(--u))/1 var(--f-display); color: var(--sink); letter-spacing: -.01em; white-space: nowrap; }
+.t1 { --s: 165; left: 22.5%; top: 15.5%; --t: rotate(-8deg); }
+.t2 { --s: 170; left: 69.2%; top: 23%; --t: rotate(14deg); }
+.t3 { --s: 150; left: 73.6%; top: 43.5%; --t: rotate(-6deg) scaleY(.92); }
+.t4 { --s: 165; left: 22%; top: 61.5%; --t: rotate(-24deg); }
+
+/* orbit ring and drag handle */
+.ring { position: absolute; z-index: 5; left: 50%; top: 70.5%; width: calc(900 * var(--u)); height: calc(130 * var(--u)); transform: translate(-50%, -50%); pointer-events: none; }
+.ring ellipse { fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.handle { position: absolute; z-index: 9; left: 50%; top: 76%; width: calc(34 * var(--u)); height: calc(34 * var(--u)); transform: translate(-50%, -50%); border-radius: 50%; background: var(--sink); border: 0; padding: 0; display: grid; place-items: center; cursor: grab; touch-action: none; }
+.handle:active { cursor: grabbing; }
+.handle svg { width: 56%; height: 56%; fill: #fff; }
+
+/* bottom-left: looks + line */
+.thumbs { position: absolute; z-index: 7; left: calc(48 * var(--u)); top: 78%; display: flex; gap: calc(12 * var(--u)); }
+.thumb { width: calc(80 * var(--u)); height: calc(80 * var(--u)); border-radius: calc(16 * var(--u)); background: #E7E3F7 center/cover no-repeat; border: calc(3 * var(--u)) solid transparent; padding: 0; cursor: pointer; transition: border-color .35s, transform .5s var(--ease); }
+.thumb:hover { transform: scale(1.04); }
+.thumb.on { border-color: #fff; }
+#thIcon { background-image: url(logo.png); background-size: 74%; }
+.thumb.t-ed { background-image: url(editor.jpg); background-size: 260%; background-position: 46% 40%; }
+.review { position: absolute; z-index: 7; left: calc(48 * var(--u)); top: 88%; width: calc(390 * var(--u)); margin: 0; font: 400 calc(16 * var(--u))/1.35 var(--f-body); color: rgba(255, 255, 255, .94); }
+.review a { color: #fff; font-weight: 700; text-underline-offset: 3px; }
+
+/* price + facts */
+.price-x { position: absolute; z-index: 7; left: 49.5%; top: 85.5%; transform: translate(-50%, -50%); margin: 0; font-size: calc(92 * var(--u)); line-height: 1; color: #fff; }
+.facts { position: absolute; z-index: 7; left: 49.8%; top: 94.2%; transform: translate(-50%, -50%); display: flex; gap: calc(6 * var(--u)); }
+.facts span { height: calc(46 * var(--u)); padding: 0 calc(18 * var(--u)); border-radius: 999px; background: var(--sink); color: #fff; display: grid; place-items: center; font: 700 calc(15 * var(--u))/1 var(--f-body); white-space: nowrap; }
+
+/* bottom-right: spin arrows, platform chips, download */
+.arrows { position: absolute; z-index: 7; right: calc(100 * var(--u)); top: 75.5%; transform: translateY(-50%); display: flex; gap: calc(12 * var(--u)); }
+.arr { width: calc(66 * var(--u)); height: calc(66 * var(--u)); border-radius: 50%; display: grid; place-items: center; cursor: pointer; padding: 0; transition: transform .5s var(--ease); }
+.arr:hover { transform: scale(1.06); }
+.arr svg { width: 40%; height: 40%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.arr.l { background: transparent; border: calc(2 * var(--u)) solid rgba(255, 255, 255, .85); color: #fff; }
+.arr.r { background: #fff; border: 0; color: var(--sink); }
+.chips { position: absolute; z-index: 7; right: calc(52 * var(--u)); top: 84%; transform: translateY(-50%); display: flex; gap: calc(8 * var(--u)); }
+.chip-x { height: calc(44 * var(--u)); padding: 0 calc(18 * var(--u)); border-radius: 999px; font: 700 calc(16 * var(--u))/1 var(--f-body); border: calc(1.5 * var(--u)) solid rgba(255, 255, 255, .85); background: transparent; color: #fff; cursor: pointer; transition: background .35s, color .35s, border-color .35s, transform .5s var(--ease); }
+.chip-x:hover { transform: scale(1.04); }
+.chip-x.white { background: #fff; color: var(--sink); }
+.chip-x.on { background: var(--sink); color: #fff; border-color: var(--sink); }
+.cta-x { position: absolute; z-index: 7; right: calc(80 * var(--u)); top: 93%; transform: translateY(-50%); height: calc(64 * var(--u)); padding: 0 calc(34 * var(--u)); border-radius: 999px; background: var(--sink); color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: calc(10 * var(--u)); font-size: calc(26 * var(--u)); transition: transform .5s var(--ease); }
+.cta-x:hover { transform: translateY(-50%) scale(1.04); }
+.cta-x svg { width: calc(22 * var(--u)); height: calc(22 * var(--u)); fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ribbon (section 2) and wave (between 3 and 4) */
+.ribbon { position: absolute; z-index: 4; top: calc(-30 * var(--u)); left: 0; width: 100%; height: calc(260 * var(--u)); pointer-events: none; overflow: visible; }
+.ribbon .band { fill: none; stroke: var(--cream); stroke-width: 150; }
+.ribbon text { font: 800 82px var(--f-display); fill: var(--mark); letter-spacing: -.01em; }
+.swave { position: absolute; z-index: 4; bottom: calc(-150 * var(--u)); left: 0; width: 100%; height: calc(300 * var(--u)); pointer-events: none; overflow: visible; }
+.swave path { fill: none; stroke: var(--cream); stroke-width: 130; stroke-linecap: round; }
+
+/* section copy */
+.copy { position: absolute; z-index: 7; transform: translateY(-50%); }
+#s2 .copy { left: calc(56 * var(--u)); top: 54%; width: calc(520 * var(--u)); }
+#s3 .copy { left: 56.5%; top: 47%; width: calc(600 * var(--u)); }
+#s4 .copy { left: calc(56 * var(--u)); top: 55%; width: calc(520 * var(--u)); }
+.copy h2 { font-size: calc(78 * var(--u)); line-height: .95; margin: 0 0 calc(26 * var(--u)); color: #fff; letter-spacing: -.02em; }
+.copy p { font: 400 calc(19 * var(--u))/1.42 var(--f-body); max-width: calc(430 * var(--u)); margin: 0 0 calc(34 * var(--u)); color: rgba(255, 255, 255, .94); }
+.go { display: inline-flex; align-items: center; height: calc(58 * var(--u)); padding: 0 calc(32 * var(--u)); border-radius: 999px; background: var(--sink); color: #fff; text-decoration: none; font-size: calc(22 * var(--u)); transition: transform .5s var(--ease); }
+.go:hover { transform: scale(1.04); }
+.copy > * { opacity: 0; transform: translateY(calc(26 * var(--u))); filter: blur(8px); transition: opacity 1s var(--ease), transform 1s var(--ease), filter 1s var(--ease); }
+.copy > :nth-child(2) { transition-delay: .12s; } .copy > :nth-child(3) { transition-delay: .24s; }
+.copy.in > * { opacity: 1; transform: none; filter: none; }
+.copy.in > .go:hover { transform: scale(1.04); transition-delay: 0s; }
+.intro { opacity: 0; }
+.noscript-shown .intro { opacity: 1; }
+
+/* short labels on phones */
+.pill .sm { display: none; }
+
+/* small screens (390×844 frame) */
+@media (max-width: 819.98px), (max-aspect-ratio: 4/5) {
+  .sx { min-height: 560px; }
+  .pill .lg { display: none; } .pill .sm { display: inline; }
+  .sx-nav { top: calc(18 * var(--u)); height: calc(36 * var(--u)); padding: 0 calc(16 * var(--u)); }
+  .sx-logo { gap: calc(6 * var(--u)); padding-bottom: calc(4 * var(--u)); }
+  .sx-logo img { width: calc(24 * var(--u)); height: calc(24 * var(--u)); border-radius: calc(6 * var(--u)); }
+  .sx-logo span { font-size: calc(22 * var(--u)); }
+  .sx-logo svg { left: calc(30 * var(--u)); width: calc(100% - 30 * var(--u)); height: calc(7 * var(--u)); bottom: calc(-3 * var(--u)); }
+  .sx-mid { gap: calc(5 * var(--u)); }
+  .sx-mid .pill { height: calc(30 * var(--u)); padding: 0 calc(10 * var(--u)); font-size: calc(11.5 * var(--u)); }
+  .sx-right { gap: calc(5 * var(--u)); }
+  .pill.shop { height: calc(30 * var(--u)); padding: 0 calc(10 * var(--u)); font-size: calc(10.5 * var(--u)); }
+  .circ { width: calc(30 * var(--u)); height: calc(30 * var(--u)); }
+  .circ b { min-width: calc(17 * var(--u)); height: calc(17 * var(--u)); font-size: calc(8 * var(--u)); top: calc(-5 * var(--u)); right: calc(-5 * var(--u)); border-width: 1.5px; }
+  .sx-h1 { left: calc(14 * var(--u)); bottom: 38vh; font-size: calc(50 * var(--u)); }
+  .t1 { --s: 80; left: 38%; top: 12.5%; } .t2 { --s: 76; left: 79%; top: 15%; } .t3 { --s: 66; left: 80%; top: 41%; } .t4 { --s: 76; left: 31%; top: 44%; }
+  .tile span { display: none; }
+  .tile svg { width: 46%; height: 46%; }
+  .ring { left: 62%; top: 50.5%; width: calc(250 * var(--u)); height: calc(56 * var(--u)); }
+  .handle { left: 62%; top: 54%; width: calc(28 * var(--u)); height: calc(28 * var(--u)); }
+  .price-x { left: 60%; top: 60.5%; font-size: calc(50 * var(--u)); }
+  .facts { left: 60%; top: 67%; gap: calc(4 * var(--u)); }
+  .facts span { height: calc(30 * var(--u)); padding: 0 calc(9 * var(--u)); font-size: calc(10 * var(--u)); }
+  .thumbs { left: calc(16 * var(--u)); top: 74%; gap: calc(8 * var(--u)); }
+  .thumb { width: calc(50 * var(--u)); height: calc(50 * var(--u)); border-radius: calc(11 * var(--u)); }
+  .review { left: calc(16 * var(--u)); top: 82.5%; width: calc(175 * var(--u)); font-size: calc(12 * var(--u)); }
+  .arrows { right: calc(16 * var(--u)); top: 74%; gap: calc(8 * var(--u)); }
+  .arr { width: calc(44 * var(--u)); height: calc(44 * var(--u)); }
+  .chips { right: calc(16 * var(--u)); top: 82%; gap: calc(5 * var(--u)); }
+  .chip-x { height: calc(30 * var(--u)); padding: 0 calc(10 * var(--u)); font-size: calc(11.5 * var(--u)); }
+  .cta-x { right: calc(16 * var(--u)); top: 91.5%; height: calc(46 * var(--u)); padding: 0 calc(24 * var(--u)); font-size: calc(18 * var(--u)); }
+  .cta-x svg { width: calc(16 * var(--u)); height: calc(16 * var(--u)); }
+  .ribbon { top: calc(-8 * var(--u)); height: calc(80 * var(--u)); }
+  .ribbon text { font-size: 96px; }
+  .swave { bottom: calc(-50 * var(--u)); height: calc(100 * var(--u)); }
+  .copy, #s2 .copy, #s3 .copy, #s4 .copy { left: calc(22 * var(--u)); right: calc(22 * var(--u)); width: auto; transform: none; }
+  #s2 .copy { top: calc(110 * var(--u)); } #s3 .copy { top: calc(120 * var(--u)); } #s4 .copy { top: calc(140 * var(--u)); }
+  .copy h2 { font-size: calc(44 * var(--u)); margin-bottom: calc(14 * var(--u)); }
+  .copy p { font-size: calc(14.5 * var(--u)); max-width: none; margin-bottom: calc(18 * var(--u)); }
+  .go { height: calc(46 * var(--u)); padding: 0 calc(24 * var(--u)); font-size: calc(17 * var(--u)); }
+}
+
+/* reduced motion: everything visible at once, no transforms, filters or transitions */
+@media (prefers-reduced-motion: reduce) {
+  .stagefade { opacity: 1; filter: none; }
+  .intro { opacity: 1 !important; }
+  .copy > * { opacity: 1; transform: none; filter: none; transition: none; }
+  .pill, .circ, .thumb, .arr, .chip-x, .go, .cta-x { transition: none; }
+}
+
+/* ================= the rest of the site ================= */
+.after { position: relative; background: var(--ink); }
+.showcase { padding-top: 110px; }
+.showcase .frame { transform: none; }
 /* buttons */
-.btn { --mx: 0px; --my: 0px; position: relative; display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font-weight: 600; border-radius: 999px; padding: 15px 26px; font-size: 15px; color: var(--text); border: 1px solid var(--line-2); background: rgba(255, 248, 235, .03); backdrop-filter: blur(6px); transform: translate(var(--mx), var(--my)); transition: transform .35s var(--ease), border-color .3s, background .3s, box-shadow .4s; overflow: hidden; isolation: isolate; }
-.btn:hover { border-color: rgba(242, 220, 174, .45); background: rgba(255, 248, 235, .07); }
-.btn.primary { background: var(--gold-grad); background-size: 180% 100%; color: #1a140a; border: 0; box-shadow: 0 12px 40px -12px rgba(216, 182, 116, .65), inset 0 1px 0 rgba(255,255,255,.5); }
+.btn { --mx: 0px; --my: 0px; position: relative; display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font-weight: 600; border-radius: 999px; padding: 15px 26px; font-size: 15px; color: var(--text); border: 1px solid var(--line-2); background: rgba(240, 238, 255, .03); backdrop-filter: blur(6px); transform: translate(var(--mx), var(--my)); transition: transform .35s var(--ease), border-color .3s, background .3s, box-shadow .4s; overflow: hidden; isolation: isolate; }
+.btn:hover { border-color: rgba(201, 192, 255, .45); background: rgba(240, 238, 255, .07); }
+.btn.primary { background: var(--gold-grad); background-size: 180% 100%; color: #0b0820; border: 0; box-shadow: 0 12px 40px -12px rgba(123, 97, 255, .65), inset 0 1px 0 rgba(255,255,255,.5); }
 .btn.primary::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%); transform: translateX(-120%); transition: transform .9s var(--ease); }
-.btn.primary:hover { box-shadow: 0 18px 50px -12px rgba(216, 182, 116, .85), inset 0 1px 0 rgba(255,255,255,.5); }
+.btn.primary:hover { box-shadow: 0 18px 50px -12px rgba(123, 97, 255, .85), inset 0 1px 0 rgba(255,255,255,.5); }
 .btn.primary:hover::before { transform: translateX(120%); }
 .btn svg { width: 19px; height: 19px; flex: none; }
 .btn small { display: block; font-weight: 500; font-size: 11.5px; opacity: .7; letter-spacing: .01em; }
@@ -80,12 +242,12 @@ body::after { content: ""; position: fixed; inset: -50%; z-index: 60; pointer-ev
 /* hero */
 .hero { position: relative; min-height: 100svh; display: grid; place-items: center; overflow: hidden; padding: 110px 0 120px; }
 #field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 55% at 50% 48%, rgba(11,10,8,.55), transparent 70%), linear-gradient(to bottom, transparent 70%, var(--ink)); }
+.hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 55% at 50% 48%, rgba(11,8,32,.55), transparent 70%), linear-gradient(to bottom, transparent 70%, var(--ink)); }
 .hero-in { position: relative; z-index: 2; text-align: center; display: flex; flex-direction: column; align-items: center; }
-.pill-new { display: inline-flex; align-items: center; gap: 10px; padding: 7px 8px 7px 16px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(20, 17, 12, .55); backdrop-filter: blur(10px); font-size: 13px; color: var(--muted); text-decoration: none; transition: border-color .3s; }
-.pill-new:hover { border-color: rgba(242, 220, 174, .45); }
+.pill-new { display: inline-flex; align-items: center; gap: 10px; padding: 7px 8px 7px 16px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(19, 15, 46, .55); backdrop-filter: blur(10px); font-size: 13px; color: var(--muted); text-decoration: none; transition: border-color .3s; }
+.pill-new:hover { border-color: rgba(201, 192, 255, .45); }
 .pill-new b { color: var(--text); font-weight: 600; }
-.pill-new span { background: var(--gold); color: #1a140a; font-weight: 700; font-size: 11px; letter-spacing: .08em; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; }
+.pill-new span { background: var(--gold); color: #0b0820; font-weight: 700; font-size: 11px; letter-spacing: .08em; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; }
 .hero h1 { font-size: clamp(48px, 8.6vw, 132px); line-height: .92; font-weight: 800; letter-spacing: -.035em; margin: 30px 0 26px; }
 .hero h1 .ln { display: block; overflow: hidden; padding-bottom: .06em; }
 .hero h1 .ln > span { display: inline-block; transform: translateY(105%); transition: transform 1.3s var(--ease); }
@@ -93,8 +255,9 @@ body::after { content: ""; position: fixed; inset: -50%; z-index: 60; pointer-ev
 .ready .hero h1 .ln:nth-child(2) > span { transition-delay: .12s; }
 .lede { font-size: clamp(17px, 1.5vw, 20px); color: var(--muted); max-width: 34em; margin: 0 auto 38px; }
 .dl { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
-.mac-pick { margin-top: 16px; font-size: 13px; color: var(--dim); }
-.mac-pick a { color: var(--gold); text-underline-offset: 3px; }
+.lite-row { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; font-size: 13px; color: var(--dim); }
+.lite-row > span { margin-right: 4px; } .lite-row b { color: var(--muted); }
+.lite-row .btn svg { width: 15px; height: 15px; }
 .dl-note { margin-top: 8px; color: var(--dim); font-size: 13px; letter-spacing: .02em; }
 .dl-note b { color: var(--muted); font-weight: 600; }
 .fade { opacity: 0; transform: translateY(18px); transition: opacity 1.1s var(--ease), transform 1.1s var(--ease); }
@@ -106,9 +269,9 @@ body::after { content: ""; position: fixed; inset: -50%; z-index: 60; pointer-ev
 
 /* showcase */
 .showcase { position: relative; z-index: 3; margin-top: -40px; padding-bottom: 40px; perspective: 1600px; }
-.frame { --rx: 22deg; --s: .9; position: relative; transform: rotateX(var(--rx)) scale(var(--s)); transform-origin: 50% 0; transition: transform .1s linear; border-radius: 18px; padding: 10px; background: linear-gradient(180deg, rgba(242,220,174,.22), rgba(242,220,174,.04) 40%, rgba(242,220,174,.02)); box-shadow: 0 60px 140px -40px rgba(216, 182, 116, .35), 0 30px 80px rgba(0,0,0,.7); }
+.frame { --rx: 22deg; --s: .9; position: relative; transform: rotateX(var(--rx)) scale(var(--s)); transform-origin: 50% 0; transition: transform .1s linear; border-radius: 18px; padding: 10px; background: linear-gradient(180deg, rgba(201,192,255,.22), rgba(201,192,255,.04) 40%, rgba(201,192,255,.02)); box-shadow: 0 60px 140px -40px rgba(123, 97, 255, .35), 0 30px 80px rgba(0,0,0,.7); }
 .frame img { width: 100%; aspect-ratio: 1600 / 940; object-fit: cover; border-radius: 12px; }
-.frame .chip { position: absolute; display: flex; gap: 10px; align-items: center; padding: 11px 16px; border-radius: 14px; font-size: 13px; background: rgba(21, 19, 15, .82); backdrop-filter: blur(12px); border: 1px solid var(--line-2); box-shadow: 0 18px 40px rgba(0,0,0,.5); animation: float 6s ease-in-out infinite; }
+.frame .chip { position: absolute; display: flex; gap: 10px; align-items: center; padding: 11px 16px; border-radius: 14px; font-size: 13px; background: rgba(19, 15, 46, .82); backdrop-filter: blur(12px); border: 1px solid var(--line-2); box-shadow: 0 18px 40px rgba(0,0,0,.5); animation: float 6s ease-in-out infinite; }
 .frame .chip b { font-family: var(--f-mono); color: var(--gold-hi); font-weight: 600; }
 .frame .chip.c1 { left: -22px; bottom: 14%; }
 .frame .chip.c2 { right: -22px; top: 16%; animation-delay: -3s; }
@@ -120,7 +283,9 @@ body::after { content: ""; position: fixed; inset: -50%; z-index: 60; pointer-ev
 .stat { padding: 34px 26px; text-align: left; border-left: 1px solid var(--line); }
 .stat:first-child { border-left: 0; }
 .stat b { display: block; font: 700 clamp(34px, 4vw, 54px)/1 var(--f-display); letter-spacing: -.04em; }
-.stat span { display: block; margin-top: 10px; color: var(--muted); font-size: 14px; }
+.stat > span { display: block; margin-top: 10px; color: var(--muted); font-size: 14px; }
+.stat b span { display: inline; font: inherit; color: inherit; margin: 0; }
+.stat b .plus { color: var(--gold); margin-left: 2px; }
 
 /* sections */
 section { padding-block: 120px; position: relative; }
@@ -135,16 +300,16 @@ section { padding-block: 120px; position: relative; }
 /* features: spotlight cards */
 .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .feat { --x: 50%; --y: 50%; position: relative; border-radius: 20px; padding: 30px 28px 32px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; min-width: 0; transition: transform .5s var(--ease), border-color .4s; }
-.feat::before { content: ""; position: absolute; inset: 0; background: radial-gradient(380px circle at var(--x) var(--y), rgba(216, 182, 116, .13), transparent 45%); opacity: 0; transition: opacity .4s; pointer-events: none; }
-.feat:hover { border-color: rgba(242, 220, 174, .26); transform: translateY(-4px); }
+.feat::before { content: ""; position: absolute; inset: 0; background: radial-gradient(380px circle at var(--x) var(--y), rgba(123, 97, 255, .13), transparent 45%); opacity: 0; transition: opacity .4s; pointer-events: none; }
+.feat:hover { border-color: rgba(201, 192, 255, .26); transform: translateY(-4px); }
 .feat:hover::before { opacity: 1; }
 .feat.wide { grid-column: 1 / -1 !important; }
 .feat.big { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; }
-.feat .ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; border: 1px solid var(--line-2); background: linear-gradient(160deg, rgba(242,220,174,.12), rgba(242,220,174,.02)); color: var(--gold-hi); margin-bottom: 22px; }
+.feat .ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; border: 1px solid var(--line-2); background: linear-gradient(160deg, rgba(201,192,255,.12), rgba(201,192,255,.02)); color: var(--gold-hi); margin-bottom: 22px; }
 .feat .ico svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .feat h3 { font-size: 21px; font-weight: 700; margin-bottom: 8px; letter-spacing: -.02em; }
 .feat p { margin: 0; color: var(--muted); font-size: 15px; }
-.feat .tagp { display: inline-block; margin-left: 8px; font: 600 10px var(--f-mono); letter-spacing: .12em; color: var(--gold); border: 1px solid rgba(216,182,116,.4); border-radius: 99px; padding: 2px 8px; vertical-align: 3px; }
+.feat .tagp { display: inline-block; margin-left: 8px; font: 600 10px var(--f-mono); letter-spacing: .12em; color: var(--gold); border: 1px solid rgba(123,97,255,.4); border-radius: 99px; padding: 2px 8px; vertical-align: 3px; }
 /* little animated waveform inside the big card */
 .wave { display: flex; align-items: center; gap: 4px; height: 120px; }
 .wave i { flex: 1; border-radius: 3px; background: linear-gradient(var(--gold-hi), var(--gold-lo)); height: 20%; animation: bar 1.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.09s); opacity: .85; }
@@ -152,7 +317,7 @@ section { padding-block: 120px; position: relative; }
 
 /* split */
 .split { display: grid; grid-template-columns: 1.15fr .85fr; gap: 64px; align-items: center; }
-.tilt { --tx: 0deg; --ty: 0deg; transform: perspective(1200px) rotateX(var(--tx)) rotateY(var(--ty)); transition: transform .6s var(--ease); border-radius: 16px; padding: 8px; background: linear-gradient(160deg, rgba(242,220,174,.18), rgba(242,220,174,.02)); box-shadow: 0 40px 100px -40px rgba(216, 182, 116, .3), 0 24px 60px rgba(0,0,0,.6); }
+.tilt { --tx: 0deg; --ty: 0deg; transform: perspective(1200px) rotateX(var(--tx)) rotateY(var(--ty)); transition: transform .6s var(--ease); border-radius: 16px; padding: 8px; background: linear-gradient(160deg, rgba(201,192,255,.18), rgba(201,192,255,.02)); box-shadow: 0 40px 100px -40px rgba(123, 97, 255, .3), 0 24px 60px rgba(0,0,0,.6); }
 .tilt img { border-radius: 10px; aspect-ratio: 1600 / 940; object-fit: cover; width: 100%; }
 .split h2 { font-size: clamp(32px, 4vw, 54px); line-height: 1; font-weight: 700; margin: 18px 0 8px; }
 .checks { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 0; }
@@ -172,8 +337,8 @@ section { padding-block: 120px; position: relative; }
 /* pricing */
 .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .plan { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 38px 36px; display: flex; flex-direction: column; min-width: 0; }
-.plan.pro { background: radial-gradient(ellipse 100% 70% at 100% 0%, rgba(216, 182, 116, .16), transparent 60%), var(--panel-2); border: 1px solid transparent; }
-.plan.pro::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; background: conic-gradient(from var(--a, 0deg), rgba(242,220,174,.15), rgba(242,220,174,.9), rgba(242,220,174,.15) 30%, rgba(242,220,174,.15) 70%, rgba(242,220,174,.9), rgba(242,220,174,.15)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; animation: spin 7s linear infinite; }
+.plan.pro { background: radial-gradient(ellipse 100% 70% at 100% 0%, rgba(123, 97, 255, .16), transparent 60%), var(--panel-2); border: 1px solid transparent; }
+.plan.pro::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; background: conic-gradient(from var(--a, 0deg), rgba(201,192,255,.15), rgba(201,192,255,.9), rgba(201,192,255,.15) 30%, rgba(201,192,255,.15) 70%, rgba(201,192,255,.9), rgba(201,192,255,.15)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; animation: spin 7s linear infinite; }
 @property --a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
 @keyframes spin { to { --a: 360deg; } }
 .plan h3 { font-size: 15px; display: flex; align-items: center; gap: 10px; font: 600 12px var(--f-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
@@ -191,7 +356,7 @@ section { padding-block: 120px; position: relative; }
 /* changelog */
 .changelog { display: grid; border-top: 1px solid var(--line); }
 .cl { display: grid; grid-template-columns: 200px 1fr; gap: 24px; padding: 28px 4px; border-bottom: 1px solid var(--line); transition: background .3s; }
-.cl:hover { background: linear-gradient(90deg, rgba(216,182,116,.05), transparent 60%); }
+.cl:hover { background: linear-gradient(90deg, rgba(123,97,255,.05), transparent 60%); }
 .cl-v b { display: block; font: 700 28px/1 var(--f-display); letter-spacing: -.03em; }
 .cl-v small { display: block; margin-top: 8px; font: 500 12px var(--f-mono); color: var(--dim); letter-spacing: .06em; }
 .cl ul { margin: 0; padding-left: 18px; line-height: 1.75; color: var(--muted); }
@@ -216,8 +381,8 @@ section { padding-block: 120px; position: relative; }
 
 /* cta */
 .cta { position: relative; text-align: center; padding-block: 150px 130px; overflow: hidden; border-top: 1px solid var(--line); }
-.cta::before { content: ""; position: absolute; left: 50%; top: 100%; width: 1100px; height: 700px; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(216, 182, 116, .22), transparent); filter: blur(10px); pointer-events: none; }
-.cta img { width: 72px; height: 72px; border-radius: 20px; margin: 0 auto 30px; box-shadow: 0 0 0 1px var(--line-2), 0 20px 60px rgba(216, 182, 116, .3); }
+.cta::before { content: ""; position: absolute; left: 50%; top: 100%; width: 1100px; height: 700px; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(123, 97, 255, .22), transparent); filter: blur(10px); pointer-events: none; }
+.cta img { width: 72px; height: 72px; border-radius: 20px; margin: 0 auto 30px; box-shadow: 0 0 0 1px var(--line-2), 0 20px 60px rgba(123, 97, 255, .3); }
 .cta h2 { position: relative; font-size: clamp(42px, 7.4vw, 110px); line-height: .94; font-weight: 800; letter-spacing: -.035em; margin-bottom: 40px; }
 .cta .dl { position: relative; }
 
@@ -257,42 +422,90 @@ footer a:hover { color: var(--gold-hi); }
   .hero h1 .ln > span, .fade, .rv { transform: none !important; opacity: 1 !important; }
   .frame { --rx: 0deg; --s: 1; }
 }
+
 </style>
+<noscript><style>.stagefade{opacity:1!important;filter:none!important}.intro,#price,#facts,.pop{opacity:1!important}.copy>*{opacity:1!important;transform:none!important;filter:none!important}#gl{display:none}</style></noscript>
 </head>
 <body>
-<div class="loader" id="loader" aria-hidden="true"><span></span></div>
-
-<header class="nav" id="nav">
-  <div class="wrap">
-    <a class="brand" href="#top"><img src="logo.png" alt="">Flux</a>
-    <nav class="nav-links" aria-label="Main"><a href="#features">Features</a><a href="#premium">Premium</a><a href="#changelog">What's new</a><a href="#faq">FAQ</a></nav>
-    <a class="btn primary sm dl-main mag" href="#download">Download</a>
-  </div>
-</header>
+<canvas id="gl" aria-hidden="true"></canvas>
 
 <main id="top">
-  <div class="hero" id="download">
-    <canvas id="field" aria-hidden="true"></canvas>
-    <div class="hero-in wrap">
-      <a class="pill-new fade" href="#changelog"><b>Flux 7.0</b> · Templates, Reverse, Balance audio <span>New</span></a>
-      <h1><span class="ln"><span>Edit videos</span></span><span class="ln"><span><span class="gold">without</span> the learning curve.</span></span></h1>
-      <p class="lede fade d1">Flux puts the tools from big editors into a screen you understand on day one. Cut, add music and captions, record your voice, and export an MP4 - all on your own computer.</p>
-      <div class="dl fade d2">
-        <a class="btn primary mag" id="dlWin" href="#">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>
-          <span>Download for Windows<small>Windows 10 &amp; 11 · 64-bit</small></span>
-        </a>
-        <a class="btn mag" id="dlMac" href="#">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.4-.9-2.4-3.9zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.5 2.8-1.3z"/></svg>
-          <span>Download for Mac<small>Apple Silicon (M1-M4)</small></span>
-        </a>
+  <!-- 1 · hero -->
+  <section class="sx stagefade" id="download" aria-label="Flux video editor">
+    <header class="sx-nav intro">
+      <a class="sx-logo" href="#download" aria-label="Flux home"><img src="logo.png" alt=""><span>Flux</span>
+        <svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M2 11 C60 3 120 2 198 6 C140 5 70 7 6 13 Z"/></svg></a>
+      <nav class="sx-mid" aria-label="Main"><a class="pill w" href="#features">Features</a><a class="pill k" href="#changelog"><span class="lg">What's new</span><span class="sm">New</span></a></nav>
+      <div class="sx-right">
+        <a class="pill w shop dl-link" href="#download"><span class="lg">DOWNLOAD</span><span class="sm">GET</span></a>
+        <a class="circ" href="#faq" aria-label="Questions"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><path d="M12 17.6h.01"/></svg><b id="verBadge">1.7</b></a>
       </div>
-      <div class="mac-pick fade d3">Older Intel Mac? <a id="dlMacIntel" href="#">Get the Intel version</a></div>
-      <p class="dl-note fade d4"><b>Free to use</b> · No watermark · Premium coming soon</p>
-    </div>
-    <div class="scroll-hint" aria-hidden="true">Scroll<i></i></div>
-  </div>
+    </header>
 
+    <h1 class="sx-h1 disp intro"><span>Edit videos</span><span>the easy way.</span></h1>
+
+    <div class="tile t1 pop" aria-hidden="true"><div><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg><span>Split · S</span></div></div>
+    <div class="tile t2 pop" aria-hidden="true"><div><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 10.2a2 2 0 1 0 0 3.6M16 10.2a2 2 0 1 0 0 3.6"/></svg><span>Auto captions</span></div></div>
+    <div class="tile t3 pop" aria-hidden="true"><div><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>2,000+ songs</span></div></div>
+    <div class="tile t4 pop" aria-hidden="true"><div><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>60 fps export</span></div></div>
+
+    <svg class="ring intro" viewBox="0 0 900 130" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="450" cy="65" rx="447" ry="62"/></svg>
+    <button class="handle intro" id="handle" type="button" aria-label="Drag to spin the Flux icon"><svg viewBox="0 0 20 20"><path d="M7.5 5.5 3 10l4.5 4.5zM12.5 5.5 17 10l-4.5 4.5z"/></svg></button>
+
+    <div class="thumbs intro" role="radiogroup" aria-label="Show">
+      <button class="thumb on" id="thIcon" type="button" role="radio" aria-checked="true" aria-label="The Flux icon"></button>
+      <button class="thumb t-ed" id="thEditor" type="button" role="radio" aria-checked="false" aria-label="The Flux editor"></button>
+    </div>
+    <p class="review intro">Cut, add music and captions, record your voice and export an MP4 - all on your own computer. <a href="/lite/">Chromebook or older PC?</a></p>
+
+    <p class="price-x disp" id="price">Free</p>
+    <div class="facts" id="facts"><span>No watermark</span><span>No trial</span><span>Files stay yours</span></div>
+
+    <div class="arrows intro">
+      <button class="arr l" id="spinL" type="button" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <button class="arr r" id="spinR" type="button" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+    <div class="chips intro" role="radiogroup" aria-label="Your device">
+      <button class="chip-x white" type="button" role="radio" data-os="win" aria-checked="false">Windows</button>
+      <button class="chip-x" type="button" role="radio" data-os="mac" aria-checked="false">Mac</button>
+      <button class="chip-x" type="button" role="radio" data-os="android" aria-checked="false">Android</button>
+    </div>
+    <a class="cta-x disp intro dl-link" id="cta" href="#download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span>Download</span></a>
+  </section>
+
+  <!-- 2 -->
+  <section class="sx" id="s2">
+    <svg class="ribbon" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true">
+      <path id="ribbonPath" class="band" d="M-260 70 C 120 30, 380 210, 760 190 S 1300 40, 1700 70"/>
+      <text dy="29"><textPath id="ribbonText" href="#ribbonPath" startOffset="0">edit anything with Flux — edit anything with Flux — edit anything with Flux — edit anything with Flux — edit anything with Flux — </textPath></text>
+    </svg>
+    <div class="copy">
+      <h2 class="disp">Cut, caption<br>and mix in<br>one place.</h2>
+      <p>Split with one key, drop in music from 2,000+ free songs, and turn speech into captions right on your computer. Everything sits where you expect it.</p>
+      <a class="go disp" href="#features">See features</a>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="sx" id="s3">
+    <div class="copy">
+      <h2 class="disp">Edit together,<br>at the same time</h2>
+      <p>Share a project and edit it live with friends. See who's in it, where their playhead is, and every change in a second or two.</p>
+      <a class="go disp" href="#changelog">What's new</a>
+    </div>
+    <svg class="swave" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true"><path d="M-80 150 C 140 60, 330 40, 560 110 S 980 250, 1180 170 S 1420 40, 1540 80"/></svg>
+  </section>
+
+  <!-- 4 -->
+  <section class="sx" id="s4">
+    <div class="copy">
+      <h2 class="disp">Made to be<br>used. Not<br>studied.</h2>
+      <p>No manuals and no watermark. Flux puts the tools from big editors into a screen you understand on day one - free on Windows, Mac and Android.</p>
+      <a class="go disp" href="#download">Get Flux</a>
+    </div>
+  </section>
+
+  <div class="after">
   <div class="showcase wrap">
     <div class="frame" id="frame">
       <img src="editor.jpg" alt="The Flux editor with a mountain video, a title and music on the timeline" width="1600" height="940">
@@ -300,9 +513,9 @@ footer a:hover { color: var(--gold-hi); }
       <div class="chip c2"><span class="dot"></span> Auto captions · on your PC</div>
     </div>
     <div class="stats">
-      <div class="stat rv"><b><span data-count="2000">0</span>+</b><span>free songs, licence shown</span></div>
-      <div class="stat rv" style="--d:.08s"><b><span data-count="80">0</span>+</b><span>transitions</span></div>
-      <div class="stat rv" style="--d:.16s"><b><span data-count="50">0</span>+</b><span>audio effects</span></div>
+      <div class="stat rv"><b><span data-count="2000">0</span><span class="plus">+</span></b><span>free songs, licence shown</span></div>
+      <div class="stat rv" style="--d:.08s"><b><span data-count="80">0</span><span class="plus">+</span></b><span>transitions</span></div>
+      <div class="stat rv" style="--d:.16s"><b><span data-count="50">0</span><span class="plus">+</span></b><span>audio effects</span></div>
       <div class="stat rv" style="--d:.24s"><b><span data-count="0">0</span></b><span>watermarks, ever</span></div>
     </div>
   </div>
@@ -372,7 +585,7 @@ footer a:hover { color: var(--gold-hi); }
           <a class="btn dl-main" href="#download">Download free</a>
         </div>
         <div class="plan pro rv" style="--d:.1s">
-          <h3><svg viewBox="0 0 24 24"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e6c4"/><stop offset=".5" stop-color="#d8b674"/><stop offset="1" stop-color="#a9844a"/></linearGradient></defs><path d="M3 7.5l4.6 4.2L12 4.5l4.4 7.2L21 7.5l-1.9 11H4.9L3 7.5z" fill="url(#cg)"/></svg>Flux Premium</h3>
+          <h3><svg viewBox="0 0 24 24"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f3fb"/><stop offset=".5" stop-color="#a594ff"/><stop offset="1" stop-color="#6c4ff5"/></linearGradient></defs><path d="M3 7.5l4.6 4.2L12 4.5l4.4 7.2L21 7.5l-1.9 11H4.9L3 7.5z" fill="url(#cg)"/></svg>Flux Premium</h3>
           <div class="price soon gold">Coming soon</div>
           <div class="sub">For creators who want everything</div>
           <ul>
@@ -399,87 +612,121 @@ footer a:hover { color: var(--gold-hi); }
         <p class="rv" style="--d:.1s">Flux updates itself - click <b>Update</b> in the app when a new version is ready.</p>
       </div>
       <div class="changelog">
-        <div class="cl"><div class="cl-v"><b>7.0.0</b><small>Nov 22, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.7.6</b><small>Nov 28, 2026</small></div><ul>
+          <li><b>Copyright check for songs</b> - a “!” on songs that are copyrighted, a ✓ on songs that are free to use. It never stops you, it just tells you</li>
+        </ul></div>
+        <div class="cl"><div class="cl-v"><b>1.7.5</b><small>Nov 27, 2026</small></div><ul>
+          <li><b>Flux Collaboration</b> - edit one project with friends at the same time, and see who's in it right now</li>
+          <li><b>Copy &amp; paste between projects</b> - clips and effects</li>
+          <li><b>Subtitle translations</b> - translated caption tracks and .srt files</li>
+          <li>Much more <b>human text-to-speech voices</b></li>
+          <li>Two free <b>Halloween themes</b>: Pumpkin Night and Haunted</li>
+        </ul></div>
+        <div class="cl"><div class="cl-v"><b>Android</b><small>Nov 26, 2026</small></div><ul>
+          <li><b>Flux for Android</b> - a real app: paste a YouTube or Twitch link in Viral Shorts and Flux downloads only the moments you keep, right on your phone</li>
+          <li>Videos save straight to your gallery, and Share opens TikTok, YouTube, WhatsApp and more</li>
+        </ul></div>
+        <div class="cl"><div class="cl-v"><b>1.7.4</b><small>Nov 25, 2026</small></div><ul>
+          <li><b>Thumbnail Studio</b> is now its own place (Home → Thumbnails): your own pictures, text, shapes and stickers on <b>layers</b>, like a simple Photoshop</li>
+          <li>A brand new Premium screen</li>
+        </ul></div>
+        <div class="cl"><div class="cl-v"><b>1.7.3</b><small>Nov 25, 2026</small></div><ul>
+          <li><b>Audio Mixer</b>: faders, pan, EQ, mute and solo for every track, with live meters and a master limiter</li>
+          <li><b>Thumbnail Studio</b>: make a clickable thumbnail from any frame, with big text, arrows and stickers</li>
+          <li>Viral Shorts from YouTube links <b>without downloading the whole video</b> - only the moments you keep</li>
+          <li><b>Golden Hour</b> theme for Premium and limited <b>Christmas themes</b></li>
+        </ul></div>
+        <div class="cl"><div class="cl-v"><b>1.7.2</b><small>Nov 25, 2026</small></div><ul>
+          <li><b>Viral Shorts from a YouTube or Twitch link</b> - paste it and Flux does the rest</li>
+          <li><b>Flux Mobile</b> for phones: Viral Shorts with captions, auto captions, templates, transitions, plus sign in, friends, profiles and achievements</li>
+        </ul></div>
+        <div class="cl"><div class="cl-v"><b>1.7.1</b><small>Nov 24, 2026</small></div><ul>
+          <li><b>Templates tab</b> with live previews, and <b>share your own templates</b> with everyone</li>
+          <li><b>Smart Rendering</b>: faster exports with no quality loss for plain cuts</li>
+          <li><b>Profiles, friends and following</b>, profile pictures, badges, <b>2-step verification</b> and privacy settings</li>
+          <li><b>Achievements</b> and stats, a <b>Trash</b> for deleted projects, a theme <b>brightness</b> slider, and faster, smarter <b>Viral Shorts</b></li>
+        </ul></div>
+        <div class="cl"><div class="cl-v"><b>1.7</b><small>Nov 22, 2026</small></div><ul>
           <li><b>Templates</b>, <b>Reverse</b>, one-click <b>Close gaps</b> and <b>Balance audio</b></li>
           <li>Blur or pixelate one part of the video, 8 more effects, 10 filters, 8 caption styles, 10 audio effects and 10 themes</li>
           <li>Favorite effects, media usage ticks, usernames, feature requests and bug reports in Settings</li>
           <li>Safer accounts: email code to delete, sign-in limits; fixed undeletable "Untitled project" cards</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>6.0.1</b><small>Nov 22, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.6.1</b><small>Nov 22, 2026</small></div><ul>
           <li>Viral Shorts is now a Premium feature</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>6.0.0</b><small>Nov 22, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.6</b><small>Nov 22, 2026</small></div><ul>
           <li><b>Viral Shorts:</b> drop in a long video or podcast and Flux finds the best 30-60 second moments, then makes each one a ready vertical Short with captions</li>
           <li>Studio sound, Improve quality, AI upscale and AI slow motion - all on your own computer</li>
           <li>Smooth timeline zooming, 6 new themes and springier buttons</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>5.3.0</b><small>Nov 22, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.5.3</b><small>Nov 22, 2026</small></div><ul>
           <li>A fresh new look with floating panels, softer shadows and smoother animations everywhere</li>
           <li>7 color themes, including a light mode, plus your own accent color (Settings → Appearance)</li>
           <li>The library tabs moved to a tidy side bar</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>5.2.0</b><small>Nov 11, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.5.2</b><small>Nov 11, 2026</small></div><ul>
           <li>New export engine: videos are read straight from your files, so every frame is exactly right (no more laggy exports) and exports are usually faster</li>
           <li>Privacy: the website and the app no longer load anything from Google without asking; new <a href="/licenses.html">Licenses &amp; credits</a> page, and updated Privacy Policy and Terms</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>5.1.1</b><small>Nov 8, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.5.1.1</b><small>Nov 8, 2026</small></div><ul>
           <li>Fixed transitions: previews work again and playback no longer jumps or sticks around cuts</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>5.1.0</b><small>Nov 5, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.5.1</b><small>Nov 5, 2026</small></div><ul>
           <li>Text to speech with 10 natural AI voices - offline, free to use in your videos, with auto captions</li>
           <li>A much smarter AI Editor that works without any account or key</li>
           <li>17 new audio effects with real icons, 6 new transitions and 10 new looks</li>
           <li>Smooth transition previews, tidier clip tools and a shorter right-click menu</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>5.0.0</b><small>Oct 29, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.5</b><small>Oct 29, 2026</small></div><ul>
           <li>New Audio FX tab - every sound effect in one place, drag onto clips</li>
           <li>Resize the library, preview, inspector and timeline the way you like</li>
           <li>10 new caption styles and funny bleep sounds (anvil, bonk, quack, air horn…)</li>
           <li>Drag bleeps to resize them, smoother scroll-wheel panning, quiet updates</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>4.15.0</b><small>Oct 29, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.4.15</b><small>Oct 29, 2026</small></div><ul>
           <li>19 new audio effects: ultra loud, distortion, 8-bit, glitch, chipmunk / deep voice, robot, telephone, underwater and more</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>4.14.0</b><small>Oct 29, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.4.14</b><small>Oct 29, 2026</small></div><ul>
           <li>Updates no longer reinstall Flux - your shortcuts stay</li>
           <li>882 hand-checked free songs for YouTube & TikTok (most need no credit)</li>
           <li>Removed the old public domain music search</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>4.13.0</b><small>Oct 29, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.4.13</b><small>Oct 29, 2026</small></div><ul>
           <li>Zoom the timeline way out, smooth 1-hour videos, real frames along long clips</li>
           <li>47 free sound effects (whoosh, pop, boom, ding, riser, funny sounds…)</li>
           <li>New Glitch effect with short bursts and pauses</li>
           <li>Volume up to +40 dB</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>4.12.0</b><small>Oct 25, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.4.12</b><small>Oct 25, 2026</small></div><ul>
           <li>Drag files into library folders (also straight from File Explorer)</li>
           <li>Graph editor: arrows show keyframes outside the view, clearer labels when zoomed</li>
           <li>Terms of Service, Privacy Policy and "delete my account"</li>
           <li>Premium is coming soon - no payments are taken right now</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>4.11.0</b><small>Oct 25, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.4.11</b><small>Oct 25, 2026</small></div><ul>
           <li>Folders in the media library - create, rename, delete, drag files in</li>
           <li>Smoother keyframed zooms</li>
           <li>Faster editing copies</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>4.10.0</b><small>Oct 25, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.4.10</b><small>Oct 25, 2026</small></div><ul>
           <li>Smooth editing copies for long videos and .mkv recordings - smooth playback and scrubbing</li>
           <li>Fixed glitchy pictures in .mkv recordings and sound jumping during playback</li>
           <li>The dB label stays visible when you raise the volume</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>4.9.0</b><small>Oct 25, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.4.9</b><small>Oct 25, 2026</small></div><ul>
           <li>New export engine: every frame saved at full quality, no more choppy exports</li>
           <li>Simple edits export super fast using your graphics card</li>
           <li>No more waiting at 90%</li>
           <li>Volume in decibels (dB) like CapCut</li>
           <li>Sharper waveforms on long sound clips</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>4.8.0</b><small>Oct 24, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.4.8</b><small>Oct 24, 2026</small></div><ul>
           <li>New Fusion page: build a clip's look with simple nodes (Text+, Shape, Background, Transform, Color, effects)</li>
           <li>Ready-made node sets: Big title, Lower third, Picture in picture, Retro TV, Dreamy, Spotlight</li>
           <li>Smoother playback, high speeds and transition previews</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>4.7.0</b><small>Oct 24, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.4.7</b><small>Oct 24, 2026</small></div><ul>
           <li>Dragging the playhead shows the video right away (no more black screen)</li>
           <li>Text goes on Media tracks; video and sound unlinked by default</li>
           <li>Box-select clips by dragging on empty timeline space</li>
@@ -487,7 +734,7 @@ footer a:hover { color: var(--gold-hi); }
           <li>36 new transitions, 30 new looks, 22 new effects</li>
           <li>Pick library items and press Delete to remove them</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>4.6.0</b><small>Oct 24, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.4.6</b><small>Oct 24, 2026</small></div><ul>
           <li>Compound clips (Alt+C) and decompose</li>
           <li>Masks: rectangle, circle and pen, with soft edge and invert</li>
           <li>New effects: Gaussian, lens, directional, radial, mosaic and zoom blur, Ultra sharpen, CCTV, paper edge, drop shadow</li>
@@ -497,11 +744,11 @@ footer a:hover { color: var(--gold-hi); }
           <li>Better graph editor; keyframes and graph editor are now free</li>
           <li>Shift+click to select several clips or keyframes (key can be changed)</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>4.5.1</b><small>Oct 23, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.4.5.1</b><small>Oct 23, 2026</small></div><ul>
           <li>Update button appears as soon as a new version is ready</li>
           <li>Opening Flux twice brings the open window to the front</li>
         </ul></div>
-        <div class="cl"><div class="cl-v"><b>4.5.0</b><small>Oct 22, 2026</small></div><ul>
+        <div class="cl"><div class="cl-v"><b>1.4.5</b><small>Oct 22, 2026</small></div><ul>
           <li>Text transitions, graph editor, adjustment clips, In/Out range, ripple trims, track lock</li>
           <li>Keyboard map, 200+ fonts, hover previews, offline quick-mode AI editor</li>
         </ul></div>
@@ -514,6 +761,7 @@ footer a:hover { color: var(--gold-hi); }
     <div class="wrap faq-grid">
       <div class="rv"><span class="kicker">FAQ</span><h2 style="font-size:clamp(34px,5vw,68px);line-height:.98;margin-top:18px">Questions</h2><p style="color:var(--muted);margin-top:18px">Something else? <a href="mailto:flux.editing.app@gmail.com" style="color:var(--gold)">Email us</a> or use Settings → Report a bug in the app.</p></div>
       <div class="faq rv" style="--d:.1s">
+        <details><summary>Is there Flux for Android or older computers?</summary><div class="ans"><p>Yes - <a href="https://github.com/Noriikx/flux-editor/releases/download/android/Flux-Android.apk">the Flux app for Android</a> has Viral Shorts with captions (you can even paste a YouTube or Twitch link - only the moments you keep are downloaded), auto captions, templates, transitions, your Flux account and friends. Download it on your phone, open it and tap <b>Install</b> - Android may ask you to allow installing apps from your browser, which is normal for apps outside the Play Store. For Chromebooks and older computers there’s <a href="/lite/">Flux in your browser</a>. There’s no iPhone app.</p></div></details>
         <details><summary>Is Flux safe to install?</summary><div class="ans"><p>Yes. Your videos stay on your computer and are never uploaded. Flux only goes online to sign you in, check for updates and download free extras you ask for (music, fonts, the caption model and the voices). Passwords are stored only as secure hashes, never in plain text. See the <a href="/privacy.html">Privacy Policy</a>.</p></div></details>
         <details><summary>Windows says “Windows protected your PC”. What do I do?</summary><div class="ans"><p>That message appears for new apps that aren't widely downloaded yet. Click <b>More info</b>, then <b>Run anyway</b>.</p></div></details>
         <details><summary>My Mac says Flux can't be opened.</summary><div class="ans"><p>In Finder, right-click Flux in Applications and choose <b>Open</b>, then <b>Open</b> again. You only need to do this once.</p></div></details>
@@ -531,121 +779,327 @@ footer a:hover { color: var(--gold-hi); }
       <div class="dl rv" style="--d:.16s"><a class="btn primary dl-main mag" href="#download">Download Flux - it's free</a></div>
     </div>
   </div>
+  </div>
 </main>
 
-<footer><div class="wrap"><span>© <span id="yr">2026</span> Flux</span><span class="foot-links"><a href="/terms.html">Terms of Service</a><a href="/privacy.html">Privacy Policy</a><a href="/licenses.html">Licenses &amp; credits</a><a href="mailto:flux.editing.app@gmail.com">Contact</a></span><span>Made by an independent developer in Romania · <a href="mailto:flux.editing.app@gmail.com">flux.editing.app@gmail.com</a></span><span>Music by Kevin MacLeod (incompetech.com), Komiku, Monplaisir, Loyalty Freak Music, Audionautix and Rolemusic.</span></div></footer>
+<footer><div class="wrap"><span>© <span id="yr">2026</span> Flux</span><span class="foot-links"><a href="/terms.html">Terms of Service</a><a href="/privacy.html">Privacy Policy</a><a href="/community.html">Community Guidelines</a><a href="/licenses.html">Licenses &amp; credits</a><a href="mailto:flux.editing.app@gmail.com">Contact</a></span><span>Made by an independent developer in Romania · <a href="mailto:flux.editing.app@gmail.com">flux.editing.app@gmail.com</a></span><span>Music by Kevin MacLeod (incompetech.com), Komiku, Monplaisir, Loyalty Freak Music, Audionautix and Rolemusic.</span></div></footer>
 
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 <script>
-  // ---- downloads ----
+// ---- one animation loop for the whole page (smooth scroll, the 3D icon, the ribbon) ----
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
+  const frames = [], introCbs = [];
+  let lenis = null, introAt = null;
+  if (!reduce && window.Lenis) {
+    try { lenis = new Lenis({ duration: 1.15, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true }); } catch { lenis = null; }
+  }
+  const FX = window.FX = {
+    reduce,
+    scrollY: () => (lenis ? lenis.scroll : scrollY),
+    onFrame: (f) => frames.push(f),
+    onIntro: (f) => { introCbs.push(f); if (introAt != null) f(introAt); },
+    ready3d: () => start(),
+  };
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (lenis) lenis.raf(now);
+    for (const f of frames) { try { f(now, dt); } catch (e) { console.error(e); } }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // ---- in-page links glide (1.6 s) ----
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const id = a.getAttribute('href').slice(1), el = id ? document.getElementById(id) : null;
+    if (!el) return;
+    e.preventDefault();
+    if (lenis) lenis.scrollTo(el, { duration: 1.6 }); else el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+    history.replaceState(null, '', '#' + id);
+  });
+
+  // ---- opening: stage blur-in, icon rises spinning, UI, tiles pop, price last ----
+  let started = false;
+  function start() {
+    if (started) return; started = true;
+    const now = performance.now(); introAt = now;
+    for (const f of introCbs) f(now);
+    const hero = $('#download');
+    if (reduce) { hero.classList.remove('stagefade'); return; }
+    const anim = (el, kf, opt) => el.animate(kf, Object.assign({ fill: 'both' }, opt));
+    anim(hero, [{ opacity: 0, filter: 'blur(24px)' }, { opacity: 1, filter: 'blur(0px)' }], { duration: 480, easing: 'ease-out' })
+      .finished.then(() => { hero.classList.remove('stagefade'); hero.getAnimations().forEach((a) => a.cancel()); }).catch(() => {});
+    $$('#download .intro').forEach((el) => anim(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, delay: 350, easing: 'ease-out' }));
+    $$('#download .pop').forEach((el) => {
+      anim(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 700, easing: 'ease-out' });
+      anim(el, [{ scale: .6 }, { scale: 1 }], { duration: 550, delay: 700, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+    });
+    const up = getComputedStyle(document.documentElement).getPropertyValue('--u');
+    const slide = (el, delay) => {
+      const base = getComputedStyle(el).transform; // keep the centring transform
+      anim(el, [{ opacity: 0, translate: `0 calc(40 * ${up.trim() || '1px'})` }, { opacity: 1, translate: '0 0' }], { duration: 500, delay, easing: 'cubic-bezier(.22,1,.36,1)' });
+      return base;
+    };
+    slide($('#price'), 1150); slide($('#facts'), 1250);
+  }
+  // until the opening runs, keep the hero UI hidden
+  if (!reduce) { $$('#download .pop, #price, #facts').forEach((el) => { el.style.opacity = '0'; }); }
+  else document.documentElement.classList.add('noscript-shown');
+  const startNow = () => { $$('#download .pop, #price, #facts').forEach((el) => { el.style.opacity = ''; }); start(); };
+  FX.ready3d = () => startNow();
+  window.__noGL = () => startNow();
+  setTimeout(startNow, 6000);
+
+  // ---- the ribbon text flows along its curve ----
+  const tp = $('#ribbonText');
+  let off = 0, phrase = 0;
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+    try { phrase = tp.parentNode.getComputedTextLength() / 5; } catch { phrase = 0; }
+  });
+  FX.onFrame((now, dt) => {
+    if (reduce || !phrase) return;
+    off -= 70 * dt; if (off <= -phrase) off += phrase;
+    tp.setAttribute('startOffset', off.toFixed(1));
+  });
+
+  // ---- section copy reveals ----
+  if (!reduce) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .45 });
+    $$('.sx .copy').forEach((c) => io.observe(c));
+  } else $$('.sx .copy').forEach((c) => c.classList.add('in'));
+
+  // ---- downloads: pick the right file for this device ----
   const GITHUB = 'Noriikx/flux-editor';
-  const rel = (f) => `https://github.com/${GITHUB}/releases/latest/download/${f}`;
-  const win = document.getElementById('dlWin'), mac = document.getElementById('dlMac'), macI = document.getElementById('dlMacIntel');
-  win.href = rel('Flux-Setup.exe');
-  mac.href = rel('Flux-mac-arm64.dmg');
-  macI.href = rel('Flux-mac-x64.dmg');
-  const isMac = /Mac/i.test(navigator.platform || navigator.userAgent);
-  if (isMac) { win.classList.remove('primary'); mac.classList.add('primary'); mac.parentNode.insertBefore(mac, win); }
-  document.getElementById('yr').textContent = new Date().getFullYear();
+  const FILES = {
+    win: { href: `https://github.com/${GITHUB}/releases/latest/download/Flux-Setup.exe`, label: 'Download' },
+    mac: { href: `https://github.com/${GITHUB}/releases/latest/download/Flux-mac-arm64.dmg`, label: 'Download' },
+    android: { href: `https://github.com/${GITHUB}/releases/download/android/Flux-Android.apk`, label: 'Get the app' }
+  };
+  const ua = navigator.userAgent || '';
+  let os = /Android/i.test(ua) ? 'android' : /Mac/i.test(navigator.platform || ua) && !/iPhone|iPad/i.test(ua) ? 'mac' : 'win';
+  const setOs = (o) => {
+    os = o;
+    $$('.chip-x').forEach((c) => { const on = c.dataset.os === o; c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); });
+    $('#cta').href = FILES[o].href; $('#cta span').textContent = FILES[o].label;
+    $('#cta').setAttribute('aria-label', FILES[o].label + ' Flux for ' + ({ win: 'Windows', mac: 'Mac', android: 'Android' })[o]);
+    $$('.pill.shop').forEach((a) => { a.href = FILES[o].href; });
+  };
+  $$('.chip-x').forEach((c) => c.addEventListener('click', () => setOs(c.dataset.os)));
+  setOs(os);
+  // the old buttons further down
+  const win = $('#dlWin'), mac = $('#dlMac');
+  if (win) win.href = FILES.win.href;
+  if (mac) mac.href = FILES.mac.href;
+  const y = $('#yr'); if (y) y.textContent = new Date().getFullYear();
+  // newest version number on the badge
+  const v = $('.changelog .cl-v b'); if (v) $('#verBadge').textContent = v.textContent.trim().replace(/^(\d+\.\d+)\.\d+$/, '$1');
+})();
+</script>
+<script type="module" onerror="window.__noGL && __noGL()">
+// Flux site: the 3D Flux icon (a black squircle with a chrome F) that turns on a turntable and glides between
+// four poses as the page scrolls. Built in code with three.js, no model files.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const FX = window.FX;
+const reduce = FX.reduce;
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.setClearColor(0x000000, 0);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(2, 3, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0xB6A6FF, 0.9); rim.position.set(-3, 1.5, -2); scene.add(rim);
+const FOV = 28;
+const camera = new THREE.PerspectiveCamera(FOV, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 0, 10);
+
+/* ---------------- the icon ---------------- */
+function squircle(w, r) {
+  const s = new THREE.Shape(), h = w / 2;
+  s.moveTo(-h + r, -h); s.lineTo(h - r, -h); s.quadraticCurveTo(h, -h, h, -h + r);
+  s.lineTo(h, h - r); s.quadraticCurveTo(h, h, h - r, h);
+  s.lineTo(-h + r, h); s.quadraticCurveTo(-h, h, -h, h - r);
+  s.lineTo(-h, -h + r); s.quadraticCurveTo(-h, -h, -h + r, -h);
+  return s;
+}
+// the F from the logo, drawn in the logo's own 256 px coordinates, then mapped to -1..1
+const P = (x, y) => [(x - 128) / 108, (128 - y) / 108];
+function fShapes() {
+  const a = new THREE.Shape();
+  const m = (x, y) => a.moveTo(...P(x, y)), l = (x, y) => a.lineTo(...P(x, y));
+  const b = (x1, y1, x2, y2, x, y) => a.bezierCurveTo(...P(x1, y1), ...P(x2, y2), ...P(x, y));
+  m(100, 62); l(222, 60); l(200, 98); l(134, 98); b(112, 98, 102, 108, 99, 130); l(88, 190); l(70, 203);
+  b(70, 150, 70, 100, 76, 84); b(80, 70, 88, 62, 100, 62);
+  const c = new THREE.Shape();
+  c.moveTo(...P(104, 128)); c.lineTo(...P(184, 128)); c.lineTo(...P(165, 161)); c.lineTo(...P(99, 161)); c.closePath();
+  return [a, c];
+}
+function capTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0c0a15'; g.fillRect(0, 0, 512, 512);
+  let r = g.createRadialGradient(400, 410, 10, 400, 410, 330);
+  r.addColorStop(0, 'rgba(120,90,255,.34)'); r.addColorStop(1, 'rgba(120,90,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 512, 512);
+  r = g.createRadialGradient(110, 90, 10, 110, 90, 260);
+  r.addColorStop(0, 'rgba(255,255,255,.07)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 512, 512);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(.5, .5); t.offset.set(.5, .5); t.anisotropy = 8;
+  return t;
+}
+const D = 0.12, BEV = 0.045;
+function buildIcon() {
+  const g = new THREE.Group();
+  const slabGeo = new THREE.ExtrudeGeometry(squircle(2, 0.46), { depth: D, bevelEnabled: true, bevelThickness: BEV, bevelSize: BEV, bevelSegments: 8, curveSegments: 28 });
+  slabGeo.translate(0, 0, -D / 2);
+  const cap = new THREE.MeshPhysicalMaterial({ map: capTexture(), color: 0xffffff, metalness: .1, roughness: .55, clearcoat: .3, clearcoatRoughness: .3, envMapIntensity: .3 });
+  const side = new THREE.MeshPhysicalMaterial({ color: 0x15122a, metalness: .55, roughness: .22, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.35 });
+  const slab = new THREE.Mesh(slabGeo, [cap, side]);
+  g.add(slab);
+  // chrome F, silver at the top-left melting into violet at the bottom-right (like the logo)
+  const fGeo = new THREE.ExtrudeGeometry(fShapes(), { depth: 0.07, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 5, curveSegments: 24 });
+  const pos = fGeo.attributes.position, col = new Float32Array(pos.count * 3);
+  const A = new THREE.Color('#f3f3fb'), B = new THREE.Color('#6a4dff'), tmp = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const t = THREE.MathUtils.smoothstep((pos.getX(i) - pos.getY(i) + 0.9) / 2.1, 0.18, 0.82);
+    tmp.copy(A).lerp(B, t); col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
+  }
+  fGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const fMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, metalness: .45, roughness: .2, clearcoat: 1, clearcoatRoughness: .06, iridescence: .3, envMapIntensity: 1.6, emissive: 0x2a1a7a, emissiveIntensity: .25 });
+  const front = D / 2 + BEV;
+  const fFront = new THREE.Mesh(fGeo, fMat); fFront.position.z = front + 0.03; g.add(fFront);
+  const fBack = new THREE.Mesh(fGeo, fMat); fBack.rotation.y = Math.PI; fBack.position.z = -front - 0.03; g.add(fBack);
+  // "screen" face: the Flux editor on the front, shown by the second thumbnail
+  const sw = 1.66, sh = sw * 940 / 1600;
+  const am = document.createElement('canvas'); am.width = 512; am.height = Math.round(512 * sh / sw);
+  const ag = am.getContext('2d'); ag.fillStyle = '#000'; ag.fillRect(0, 0, am.width, am.height); ag.fillStyle = '#fff';
+  ag.beginPath(); ag.roundRect(0, 0, am.width, am.height, 26); ag.fill();
+  const alpha = new THREE.CanvasTexture(am);
+  const scrMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .3, metalness: 0, transparent: true, opacity: 0, alphaMap: alpha, emissive: 0xffffff, emissiveIntensity: .6, envMapIntensity: .6, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false });
+  new THREE.TextureLoader().load('editor.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; scrMat.map = t; scrMat.emissiveMap = t; scrMat.needsUpdate = true; });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), scrMat); screen.position.z = front + 0.004; screen.visible = false; g.add(screen);
+  return { g, fFront, screen, scrMat };
+}
+const icon = buildIcon();
+const box = new THREE.Box3().setFromObject(icon.g), size = new THREE.Vector3(); box.getSize(size);
+const modelH = size.y;
+const place = new THREE.Group(), spin = new THREE.Group();
+spin.add(icon.g); place.add(spin); scene.add(place);
+place.visible = false;
+
+/* ---------------- poses (x, y = centre as a fraction of the screen; h = height as a fraction of screen height) ---------------- */
+const POSE = [
+  { x: .50, y: .47, h: .50, r: 7, p: 16, sx: .60, sy: .33, sh: .27 },
+  { x: .73, y: .60, h: .74, r: 12, p: 10, sx: .55, sy: .74, sh: .34 },
+  { x: .27, y: .50, h: .56, r: -5, p: -4, sx: .45, sy: .72, sh: .31 },
+  { x: .70, y: .55, h: .66, r: 20, p: -14, sx: .55, sy: .75, sh: .34 }
+];
+const small = matchMedia('(max-width: 819.98px), (max-aspect-ratio: 4/5)');
+const poseOf = (i) => { const a = POSE[i]; return small.matches ? { x: a.sx, y: a.sy, h: a.sh, r: a.r, p: a.p } : { x: a.x, y: a.y, h: a.h, r: a.r, p: a.p }; };
+const secs = ['download', 's2', 's3', 's4'].map((id) => document.getElementById(id));
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+function target() {
+  const y = FX.scrollY(), top = secs.map((s) => s.offsetTop);
+  let i = 0; while (i < 2 && y >= top[i + 1]) i++;
+  const u = clamp((y - top[i]) / Math.max(1, top[i + 1] - top[i]));
+  const k = ease(clamp((u - .04) / .68));
+  const A = poseOf(i), B = poseOf(i + 1), o = {};
+  for (const key of ['x', 'y', 'h', 'r', 'p']) o[key] = A[key] + (B[key] - A[key]) * k;
+  if (y > top[3]) o.y -= (y - top[3]) / innerHeight; // after the last story section the icon scrolls away with the page
+  return o;
+}
+let cur = null;
+
+/* ---------------- turntable ---------------- */
+const SPIN = reduce ? 0 : Math.PI * 2 / 4;
+let speed = SPIN, nudge = 0, drag = null, mode = 0, modeTo = 0;
+spin.rotation.y = -0.35;
+document.getElementById('spinL').addEventListener('click', () => { nudge -= Math.PI / 2; });
+document.getElementById('spinR').addEventListener('click', () => { nudge += Math.PI / 2; });
+const handle = document.getElementById('handle');
+handle.addEventListener('pointerdown', (e) => { handle.setPointerCapture(e.pointerId); drag = { x: e.clientX }; e.preventDefault(); });
+handle.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x; drag.x = e.clientX; spin.rotation.y += dx * 0.012; speed = dx * 0.012 * 60; });
+const endDrag = () => { drag = null; };
+handle.addEventListener('pointerup', endDrag); handle.addEventListener('pointercancel', endDrag);
+handle.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') nudge -= Math.PI / 8; if (e.key === 'ArrowRight') nudge += Math.PI / 8; });
+// thumbnails: the icon, or the editor on its face
+const thIcon = document.getElementById('thIcon'), thEd = document.getElementById('thEditor');
+const pick = (ed) => { modeTo = ed ? 1 : 0; thIcon.classList.toggle('on', !ed); thEd.classList.toggle('on', ed); thIcon.setAttribute('aria-checked', String(!ed)); thEd.setAttribute('aria-checked', String(ed)); };
+thIcon.addEventListener('click', () => pick(false)); thEd.addEventListener('click', () => pick(true));
+
+/* ---------------- the first thumbnail is a little render of the icon ---------------- */
+try {
+  const r2 = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+  r2.setSize(160, 160, false); r2.outputColorSpace = THREE.SRGBColorSpace; r2.toneMapping = THREE.ACESFilmicToneMapping; r2.toneMappingExposure = 1.15;
+  const s2 = new THREE.Scene(); s2.background = new THREE.Color('#E7E3F7');
+  s2.environment = new THREE.PMREMGenerator(r2).fromScene(new RoomEnvironment(), 0.04).texture;
+  const k2 = key.clone(), q2 = rim.clone(); s2.add(k2, q2);
+  const c2 = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100); c2.position.set(0, 1.1, 4.2); c2.lookAt(0, 0, 0);
+  const copy = icon.g.clone(); copy.rotation.set(0.1, -0.5, 0); copy.scale.setScalar(1.55 / modelH);
+  s2.add(copy); r2.render(s2, c2);
+  thIcon.style.backgroundImage = `url(${r2.domElement.toDataURL('image/png')})`;
+  r2.dispose();
+} catch {}
+
+/* ---------------- frame ---------------- */
+let W = 0, H = 0, intro = null;
+function resize() {
+  W = innerWidth; H = innerHeight;
+  renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
+}
+resize(); addEventListener('resize', resize);
+const outC = new THREE.Vector3();
+FX.onIntro((t0) => { intro = t0; place.visible = true; });
+FX.onFrame((now, dt) => {
+  dt = Math.min(dt, .05);
+  if (!place.visible) return;
+  const t = target();
+  if (!cur) cur = { ...t };
+  const f = 1 - Math.exp(-dt * 7.5);
+  for (const key in t) cur[key] += (t[key] - cur[key]) * f;
+  let y = cur.y;
+  if (intro != null && !reduce) {
+    const e = clamp((now - intro - 300) / 750); y += .95 * Math.pow(1 - e, 3);
+    if (e >= 1) intro = null;
+  }
+  // skip drawing once the icon has scrolled well off the top
+  if (y < -.8) { if (canvas.style.visibility !== 'hidden') { renderer.clear(); canvas.style.visibility = 'hidden'; } return; }
+  canvas.style.visibility = '';
+  // turntable
+  if (!drag) speed += (SPIN - speed) * (1 - Math.exp(-dt * 2.2));
+  spin.rotation.y += speed * dt;
+  const n = nudge * (1 - Math.exp(-dt * 6)); spin.rotation.y += n; nudge -= n;
+  // icon ↔ editor screen
+  mode += (modeTo - mode) * (1 - Math.exp(-dt * 6));
+  icon.screen.visible = mode > .01; icon.scrMat.opacity = mode;
+  icon.fFront.visible = mode < .99; icon.fFront.scale.setScalar(Math.max(.001, 1 - mode));
+  // place on screen
+  const vh = 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * 10, vw = vh * camera.aspect;
+  place.position.set((cur.x - .5) * vw, -(y - .5) * vh, 0);
+  place.scale.setScalar(cur.h * vh / modelH);
+  place.rotation.set(THREE.MathUtils.degToRad(cur.p), 0, THREE.MathUtils.degToRad(cur.r));
+  renderer.render(scene, camera);
+});
+FX.ready3d();
 </script>
 <script>
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(pointer: fine)').matches;
   const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
-
-  // ---------- hero: flowing strands of light that move away from the cursor ----------
-  const cv = $('#field'), cx = cv.getContext('2d');
-  let W = 0, H = 0, dpr = 1, pts = [], t = 0, run = true, scrollY0 = 0;
-  const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999, on: false };
-  const STRANDS = 7;
-  function build() {
-    dpr = Math.min(devicePixelRatio || 1, 1.6);
-    W = cv.clientWidth; H = cv.clientHeight;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const per = Math.round(Math.min(420, Math.max(140, W / 3.4)));
-    pts = [];
-    for (let s = 0; s < STRANDS; s++) {
-      for (let i = 0; i < per; i++) {
-        pts.push({ s, u: i / per + Math.random() * (1 / per), j: (Math.random() - .5) * 2, r: Math.random() * 1.3 + .35, w: Math.random(), ox: 0, oy: 0 });
-      }
-    }
-    // a few drifting dust motes
-    for (let i = 0; i < 90; i++) pts.push({ s: -1, x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .12, vy: -Math.random() * .18 - .03, r: Math.random() * 1.1 + .3, w: Math.random(), ox: 0, oy: 0 });
-  }
-  function strandY(s, u, tt) {
-    const k = s / (STRANDS - 1);
-    const base = H * (.3 + k * .42);
-    return base
-      + Math.sin(u * 6.2 + tt * .55 + s * .9) * H * .055
-      + Math.sin(u * 13.1 - tt * .8 + s * 2.1) * H * .018
-      + Math.sin(u * 2.3 + tt * .23) * H * .07 * (k - .5);
-  }
-  function frame() {
-    if (!run) return;
-    t += reduce ? 0 : 0.0085;
-    mouse.x += (mouse.tx - mouse.x) * .12; mouse.y += (mouse.ty - mouse.y) * .12;
-    const sc = Math.min(1, scrollY / Math.max(1, H));
-    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cx.clearRect(0, 0, W, H);
-    cx.globalCompositeOperation = 'lighter';
-    const R = Math.min(W, H) * .2, R2 = R * R;
-    const drift = t * .045;
-    for (const p of pts) {
-      let x, y;
-      if (p.s < 0) {
-        p.x += p.vx; p.y += p.vy;
-        if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
-        x = p.x; y = p.y;
-      } else {
-        const u = (p.u + drift * (1 + p.s * .07)) % 1;
-        x = u * (W + 80) - 40;
-        y = strandY(p.s, u, t) + p.j * (6 + p.s * 1.5);
-        y += (p.s - STRANDS / 2) * sc * 60; // strands fan apart as you scroll
-      }
-      // push away from the cursor
-      const dx = x - mouse.x, dy = y - mouse.y, d2 = dx * dx + dy * dy;
-      let glow = 0;
-      if (d2 < R2) { const d = Math.sqrt(d2) || 1, f = (1 - d / R); const push = f * f * 70; p.ox += (dx / d * push - p.ox) * .14; p.oy += (dy / d * push - p.oy) * .14; glow = f; }
-      else { p.ox *= .92; p.oy *= .92; }
-      x += p.ox; y += p.oy;
-      const tw = .55 + .45 * Math.sin(t * 3 + p.w * 40);
-      const a = (p.s < 0 ? .35 : .55) * tw * (1 - sc * .7) + glow * .6;
-      const r = p.r * (1 + glow * 1.6);
-      // warm gold → cream, hotter near the cursor
-      const g = 190 + Math.round(p.w * 40 + glow * 25), b = 120 + Math.round(p.w * 70 + glow * 90);
-      cx.fillStyle = `rgba(255,${g},${b},${a})`;
-      cx.beginPath(); cx.arc(x, y, r, 0, 6.2832); cx.fill();
-      if (glow > .25 || p.r > 1.45) { cx.fillStyle = `rgba(255,${g},${b},${a * .12})`; cx.beginPath(); cx.arc(x, y, r * 5, 0, 6.2832); cx.fill(); }
-    }
-    cx.globalCompositeOperation = 'source-over';
-    requestAnimationFrame(frame);
-  }
-  build();
-  addEventListener('resize', () => { build(); }, { passive: true });
-  const hero = $('.hero');
-  hero.addEventListener('pointermove', (e) => { const b = cv.getBoundingClientRect(); mouse.tx = e.clientX - b.left; mouse.ty = e.clientY - b.top; if (!mouse.on) { mouse.x = mouse.tx; mouse.y = mouse.ty; mouse.on = true; } });
-  hero.addEventListener('pointerleave', () => { mouse.tx = mouse.ty = -9999; mouse.on = false; });
-  // only animate while the hero is on screen and the tab is visible
-  new IntersectionObserver(([e]) => { const was = run; run = e.isIntersecting && !document.hidden; if (run && !was) requestAnimationFrame(frame); }).observe(hero);
-  document.addEventListener('visibilitychange', () => { const was = run; run = !document.hidden && hero.getBoundingClientRect().bottom > 0; if (run && !was) requestAnimationFrame(frame); });
-  requestAnimationFrame(frame);
-
-  // ---------- page ready ----------
-  const ready = () => { $('#loader').classList.add('gone'); document.documentElement.classList.add('ready'); };
-  if (document.readyState === 'complete') setTimeout(ready, 250); else addEventListener('load', () => setTimeout(ready, 250));
-  setTimeout(ready, 2500); // never hang on a slow image
-
-  // ---------- nav background after the hero ----------
-  const nav = $('#nav');
-  const onScroll = () => {
-    nav.classList.toggle('solid', scrollY > 40);
-    // showcase frame flattens as it scrolls into view
-    const fr = $('#frame'); const b = fr.getBoundingClientRect();
-    const p = Math.min(1, Math.max(0, 1 - (b.top - innerHeight * .2) / (innerHeight * .75)));
-    if (!reduce) { fr.style.setProperty('--rx', (22 * (1 - p)).toFixed(2) + 'deg'); fr.style.setProperty('--s', (.9 + .1 * p).toFixed(3)); }
-  };
-  addEventListener('scroll', onScroll, { passive: true }); onScroll();
-
   // ---------- reveal on scroll + count-up ----------
   const io = new IntersectionObserver((es) => es.forEach((e) => {
     if (!e.isIntersecting) return;
