@@ -1,0 +1,113 @@
+# Builds Flux for Android (the full editor) in GitHub's cloud, tests it in an Android emulator,
+# and puts the app on the "Flux for Android (full editor)" release: an .apk to try on a phone and an .aab for the Play Store.
+name: Build Flux for Android (full editor)
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'src/**', 'main.js', 'package.json', '.github/workflows/android-editor.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Build the app
+        working-directory: android
+        env:
+          FLUX_KEYSTORE: ${{ github.workspace }}/mobile/keys/flux-release.jks
+          FLUX_KEY_PASS: flux-android-release
+        run: |
+          node build-web.mjs
+          export FLUX_VERSION=$(node -p "require('../package.json').version")
+          gradle assembleRelease bundleRelease assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk Flux-Editor-Android.apk
+          cp app/build/outputs/bundle/release/app-release.aab Flux-Editor-Android.aab
+          cp app/build/outputs/apk/debug/app-debug.apk Flux-Editor-test.apk
+          ls -la *.apk *.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flux-android
+          path: |
+            android/Flux-Editor-Android.apk
+            android/Flux-Editor-Android.aab
+            android/Flux-Editor-test.apk
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: flux-android
+          path: out
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Tools for the test
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          cd android/test && npm init -y > /dev/null && npm i playwright-core@1.49.1 > /dev/null
+      - name: Let the emulator use hardware speed-up
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run Flux in the Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            mkdir -p ${{ github.workspace }}/test-out
+            adb install -r ${{ github.workspace }}/out/Flux-Editor-test.apk
+            adb shell am start -n app.flux.editor/app.fluxeditor.MainActivity
+            sleep 15
+            cd ${{ github.workspace }}/android/test && OUT=${{ github.workspace }}/test-out node smoke.mjs; echo $? > ${{ github.workspace }}/test-out/exit-code
+            adb logcat -d > ${{ github.workspace }}/test-out/logcat.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-test
+          path: test-out
+      - name: Test result
+        run: exit $(cat test-out/exit-code 2>/dev/null || echo 1)
+
+  release:
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: flux-android
+          path: out
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-editor
+          name: Flux for Android (full editor)
+          body: |
+            The full Flux editor for Android phones and tablets.
+            - Flux-Editor-Android.apk: download on your phone, open it and tap Install.
+            - Flux-Editor-Android.aab: the file for the Google Play Store.
+          prerelease: true
+          make_latest: false
+          files: |
+            out/Flux-Editor-Android.apk
+            out/Flux-Editor-Android.aab
