@@ -1,0 +1,116 @@
+/* Flux for Android — touch and phone layout on top of the PC app's styles */
+
+/* bigger things to press with a finger */
+html.android { -webkit-tap-highlight-color: transparent; }
+html.android body { overscroll-behavior: none; }
+html.android #tlLanes, html.android #tlRuler, html.android .ph-head, html.android #playhead { touch-action: none; }
+html.android #stage, html.android #stage * { touch-action: none; }
+html.android .win-ctrls { display: none !important; }
+@media (pointer: coarse) {
+  html.android .clip .handle { width: 16px !important; }
+  html.android .icon-btn { min-width: 36px; min-height: 36px; }
+  html.android input[type=range] { height: 28px; }
+  html.android .ctx-menu button { padding: 11px 12px !important; font-size: 14px !important; }
+  html.android [data-tip]::after { display: none !important; }
+}
+#fxNav, #fxScrim, .fx-grab { display: none; }
+
+/* ================= compact: phones (and tablets held upright) ================= */
+body.fx-compact {
+  padding: 0 !important;
+  row-gap: 0 !important;
+  grid-template-rows: 48px minmax(0, 42fr) minmax(0, 58fr) 60px !important;
+}
+body.fx-compact.at-home { grid-template-rows: 48px minmax(0, 1fr) !important; }
+body.fx-compact.at-home #fxNav { display: none !important; }
+
+/* top bar: only what you need on a phone (the rest is under More) */
+body.fx-compact #topbar { gap: 4px; padding: 0 6px !important; min-width: 0; overflow: hidden; }
+body.fx-compact #topbar .brand-name, body.fx-compact #topbar .brand-caret { display: none; }
+body.fx-compact #btnHome { padding: 0 8px; }
+body.fx-compact #btnHome > :not(svg) { display: none; }
+body.fx-compact .project-name-wrap { min-width: 0; flex: 1 1 auto; }
+body.fx-compact .project-name { min-width: 0; width: 100%; max-width: none; font-size: 14px; }
+body.fx-compact .save-status span { display: none; }
+body.fx-compact .top-center { position: static; transform: none; margin: 0; }
+body.fx-compact .top-right { gap: 4px; }
+body.fx-compact #btnAI, body.fx-compact #btnTimeMachine, body.fx-compact #btnPremium, body.fx-compact #btnHelp,
+body.fx-compact #btnSettings, body.fx-compact .co-bar, body.fx-compact #topbar .select-wrap { display: none !important; }
+body.fx-compact #btnExport { padding: 0 12px; height: 34px; }
+
+/* the preview fills the top; library and inspector become sheets */
+body.fx-compact #workspace { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; padding: 0 !important; }
+body.fx-compact .panel-grip { display: none !important; }
+body.fx-compact #viewer { border-radius: 0 !important; border-left: 0; border-right: 0; }
+body.fx-compact #library, body.fx-compact #inspector {
+  position: fixed !important; left: 0; right: 0; bottom: 60px; height: min(68vh, calc(100% - 120px)); z-index: 60;
+  border-radius: 18px 18px 0 0 !important; border: 1px solid var(--line-2); border-bottom: 0;
+  background: var(--panel) !important; box-shadow: 0 -18px 50px rgba(0, 0, 0, .55);
+  transform: translateY(calc(100% + 70px)); transition: transform .28s var(--ease-out); visibility: hidden;
+  display: flex !important; flex-direction: column; overflow: hidden;
+}
+body.fx-compact #library { display: grid !important; grid-template-columns: 62px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+body.fx-compact #library > .fx-grab { grid-column: 1 / -1; }
+body.fx-compact #inspector #inspectorBody { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+body.fx-compact.fx-sheet-library #library, body.fx-compact.fx-sheet-inspector #inspector { transform: none; visibility: visible; }
+body.fx-compact .fx-grab { display: flex; align-items: center; justify-content: center; height: 30px; flex: none; position: relative; touch-action: none; }
+body.fx-compact .fx-grab i { width: 44px; height: 5px; border-radius: 3px; background: var(--line-3); }
+body.fx-compact .fx-grab button { position: absolute; right: 8px; top: 2px; width: 30px; height: 26px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; }
+body.fx-compact #fxScrim { display: block; position: fixed; inset: 0 0 60px 0; z-index: 59; background: rgba(3, 3, 8, .45); opacity: 0; pointer-events: none; transition: opacity .2s; }
+body.fx-compact.fx-sheet-open #fxScrim { opacity: 1; pointer-events: auto; }
+
+/* timeline: narrower track names, tools scroll sideways */
+body.fx-compact { --header-w: 92px; --track-h: 46px; }
+body.fx-compact #timelinePanel { border-radius: 0 !important; border-left: 0; border-right: 0; min-height: 0; }
+body.fx-compact #tlToolbar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; gap: 6px; padding: 4px 6px !important; flex-wrap: nowrap; }
+body.fx-compact #tlToolbar::-webkit-scrollbar { display: none; }
+body.fx-compact .tl-tools { flex-wrap: nowrap; }
+body.fx-compact .tl-zoom input[type=range] { width: 70px; }
+body.fx-compact .tl-grip, body.fx-compact #tlResize { display: none !important; }
+body.fx-compact #trackHeaders .th-name, body.fx-compact #trackHeaders .track-name { font-size: 11px; }
+
+/* the bar at the bottom */
+body.fx-compact #fxNav {
+  display: flex; position: relative; z-index: 61; height: 60px; background: var(--panel); border-top: 1px solid var(--line);
+  align-items: stretch; justify-content: space-around; padding: 0 4px;
+}
+#fxNav button { flex: 1; border: 0; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; border-radius: 12px; margin: 5px 2px; }
+#fxNav button svg { width: 21px; height: 21px; }
+#fxNav button.on, #fxNav button:active { color: var(--text); background: var(--accent-soft); }
+
+/* phones turned sideways: preview and timeline next to each other is too small, so the timeline gets the bottom half */
+@media (max-height: 560px) and (orientation: landscape) {
+  body.fx-compact { grid-template-rows: 42px minmax(0, 1fr) minmax(0, 1fr) 50px !important; }
+  body.fx-compact #fxNav { height: 50px; }
+  body.fx-compact #library, body.fx-compact #inspector { bottom: 50px; height: calc(100% - 60px); left: auto; width: min(460px, 70vw); border-radius: 18px 0 0 0 !important; }
+  body.fx-compact #fxScrim { bottom: 50px; }
+  #fxNav button span { display: none; }
+}
+
+/* dialogs fit the screen */
+body.fx-compact .modal { max-width: calc(100vw - 20px) !important; max-height: calc(100% - 20px); overflow-y: auto; }
+body.fx-compact .toast-wrap, body.fx-compact #toasts { bottom: 70px !important; }
+
+/* home screen on a phone */
+body.fx-compact #btnHome { font-size: 0; gap: 0; }
+body.fx-compact #btnHome svg { font-size: 13px; }
+@media (max-width: 700px) {
+  #home .home-inner { padding: 18px 14px 80px !important; }
+  #home .home-hero, #home .hp-head { flex-direction: column; align-items: stretch !important; gap: 12px !important; }
+  #home .home-hero h1, #home .hp-head h1 { font-size: 24px !important; }
+  #home .home-hero p, #home .hp-head p { font-size: 13px !important; }
+  #home .home-hero > *, #home .hp-head > * { max-width: 100% !important; min-width: 0; }
+  #home .home-nav { overflow-x: auto; scrollbar-width: none; margin-bottom: 16px !important; }
+  #home .home-nav::-webkit-scrollbar { display: none; }
+  #home .home-nav button { padding: 8px 14px !important; white-space: nowrap; }
+  #home .start-row { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+  #home .start-row .new-card { grid-column: 1 / -1; flex-direction: row !important; align-items: center !important; min-height: 0 !important; height: auto !important; padding: 14px !important; gap: 12px; text-align: left; }
+  #home .start-row .new-card small { display: none; }
+  #home .start-row .quick-shape { min-height: 0 !important; height: auto !important; padding: 10px 6px !important; }
+  #home .start-row .quick-shape small { font-size: 10px !important; }
+  #home .home-list-head { flex-direction: column; align-items: stretch; }
+  #home .home-tools { width: 100%; }
+  #home .home-tools input { flex: 1; width: auto !important; min-width: 0; }
+  #home .proj-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  #home .home-top { padding: 0 10px !important; }
+}

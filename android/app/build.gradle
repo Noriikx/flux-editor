@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+// Flux for Android (the full editor). Version: the PC app's version + the build number.
+def desktopVersion = (System.getenv('FLUX_VERSION') ?: '0.0.0')
+def run = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+android {
+    namespace 'app.fluxeditor'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'app.flux.editor'
+        minSdk 26
+        targetSdk 36
+        versionCode 1000 + run
+        versionName desktopVersion + '.' + run
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('FLUX_KEYSTORE') ?: '../../mobile/keys/flux-release.jks')
+            storePassword System.getenv('FLUX_KEY_PASS') ?: ''
+            keyAlias System.getenv('FLUX_KEY_ALIAS') ?: 'flux'
+            keyPassword System.getenv('FLUX_KEY_PASS') ?: ''
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.release }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; coreLibraryDesugaringEnabled true }
+    packaging { resources { excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/*.kotlin_module'] } }
+    lint { abortOnError false; checkReleaseBuilds false }
+    androidResources { noCompress += ['woff2', 'jpg', 'png', 'mp3', 'webm', 'mp4', 'wasm'] }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'com.github.teamnewpipe:NewPipeExtractor:v0.27.1'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.4'
+}

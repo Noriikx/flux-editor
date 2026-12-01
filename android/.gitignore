@@ -1,0 +1,10 @@
+# made by build-web.mjs / Gradle
+app/src/main/assets/www/
+build/
+app/build/
+.gradle/
+local.properties
+test/node_modules/
+test/package*.json
+*.apk
+*.aab
