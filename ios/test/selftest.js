@@ -53,13 +53,56 @@
       note('tts speak ' + JSON.stringify(v).slice(0, 300));
     } catch (e) { note('tts speak err ' + e.message); }
 
+    // what the phone's video encoder and decoder can do (to find out why an export might hang)
+    const within = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(what + ' timed out')), ms))]);
+    try {
+      const cfg = await pickVideoCodec(1280, 720, 30, 8e6);
+      note('encoder config ' + JSON.stringify(cfg));
+      if (cfg) {
+        const chunks = [];
+        let encErr = null;
+        const enc = new VideoEncoder({ output: (c) => { const b = new Uint8Array(c.byteLength); c.copyTo(b); chunks.push([c.type, b.length, Array.from(b.slice(0, 6))]); }, error: (e) => { encErr = String(e); } });
+        enc.configure(cfg);
+        const cv = new OffscreenCanvas(1280, 720), cx = cv.getContext('2d');
+        for (let i = 0; i < 6; i++) {
+          cx.fillStyle = `hsl(${i * 40},70%,50%)`; cx.fillRect(0, 0, 1280, 720);
+          const f = new VideoFrame(cv, { timestamp: i * 33333 }); enc.encode(f, { keyFrame: i === 0 }); f.close();
+        }
+        try { await within(enc.flush(), 15000, 'encoder flush'); } catch (e) { encErr = encErr || e.message; }
+        note('encoder: ' + chunks.length + ' chunks ' + JSON.stringify(chunks.slice(0, 3)) + ' err ' + encErr + ' state ' + enc.state);
+        try { enc.close(); } catch {}
+      }
+    } catch (e) { note('encoder test crashed ' + e.message); }
+    try {
+      const info = JSON.parse(N.demuxOpen(dir + '/test/clip.mp4', 0));
+      note('demux ' + JSON.stringify(info));
+      const samples = JSON.parse(N.demuxRead(info.id, 400000));
+      N.demuxClose(info.id);
+      note('demux samples ' + samples.length + ' first ' + JSON.stringify(samples.slice(0, 2).map((x) => [x.t, x.k, x.d.length])));
+      let dcfg = null;
+      for (const codec of info.codecs) { const c = { codec, codedWidth: info.width, codedHeight: info.height }; try { const r = await VideoDecoder.isConfigSupported(c); if (r.supported) { dcfg = c; break; } } catch {} }
+      note('decoder config ' + JSON.stringify(dcfg));
+      if (dcfg) {
+        let outs = 0, decErr = null;
+        const dec = new VideoDecoder({ output: (f) => { outs++; f.close(); }, error: (e) => { decErr = String(e); } });
+        dec.configure(dcfg);
+        for (const x of samples.slice(0, 20)) {
+          const bin = Uint8Array.from(atob(x.d), (ch) => ch.charCodeAt(0));
+          dec.decode(new EncodedVideoChunk({ type: x.k ? 'key' : 'delta', timestamp: x.t, data: bin }));
+        }
+        try { await within(dec.flush(), 15000, 'decoder flush'); } catch (e) { decErr = decErr || e.message; }
+        note('decoder: ' + outs + ' frames out of ' + Math.min(20, samples.length) + ' err ' + decErr + ' state ' + dec.state);
+        try { dec.close(); } catch {}
+      }
+    } catch (e) { note('decoder test crashed ' + e.message); }
+
     // export (the main thing)
     window.__res = null;
     const d = window.exportDone;
     window.exportDone = (r) => { window.__res = r; return d(r); };
     runExport({ res: 720, fps: 30, quality: 'standard', format: 'mp4' }).catch((e) => { window.__res = { ok: false, error: 'threw ' + (e && e.message) }; });
     const t0 = Date.now();
-    for (let i = 0; i < 400 && !window.__res; i++) {
+    for (let i = 0; i < 150 && !window.__res; i++) {
       await sleep(1000);
       if (i % 10 === 0) note('export ' + JSON.stringify([(document.querySelector('#exLabel') || {}).textContent, (document.querySelector('#exSub') || {}).textContent]));
     }
