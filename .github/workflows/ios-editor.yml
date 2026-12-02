@@ -1,0 +1,79 @@
+# Builds Flux for iPhone & iPad (the full editor) on a Mac in GitHub's cloud, tests it in the iPhone simulator,
+# and puts the app on the "Flux for iPhone (full editor)" release as an unsigned .ipa
+# (install it with Sideloadly and your Apple ID; for the App Store it gets signed later).
+name: Build Flux for iPhone (full editor)
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', 'android/web/**', 'src/**', 'main.js', 'package.json', '.github/workflows/ios-editor.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Tools
+        run: |
+          brew install xcodegen ffmpeg > /dev/null
+          xcodebuild -version
+      - name: Make the Xcode project
+        working-directory: ios
+        run: |
+          node build-web.mjs
+          xcodegen generate
+      - name: Build for iPhone (unsigned .ipa)
+        working-directory: ios
+        run: |
+          V=$(cat version.txt)
+          xcodebuild -project Flux.xcodeproj -target Flux -configuration Release -sdk iphoneos SYMROOT="$PWD/build/device" \
+            MARKETING_VERSION=$V CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build-device.log 2>&1 \
+            || { grep -E "error:" build-device.log | sort -u | head -60; tail -40 build-device.log; exit 1; }
+          grep -E "warning:" build-device.log | grep -v "deprecated" | sort -u | head -30 || true
+          rm -rf Payload && mkdir Payload && cp -R build/device/Release-iphoneos/Flux.app Payload/
+          zip -qry Flux-iOS.ipa Payload
+          ls -la Flux-iOS.ipa
+      - name: Build for the iPhone simulator
+        working-directory: ios
+        run: |
+          V=$(cat version.txt)
+          xcodebuild -project Flux.xcodeproj -target Flux -configuration Debug -sdk iphonesimulator ARCHS=arm64 ONLY_ACTIVE_ARCH=NO SYMROOT="$PWD/build/sim" \
+            MARKETING_VERSION=$V CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO build > build-sim.log 2>&1 \
+            || { grep -E "error:" build-sim.log | sort -u | head -60; tail -40 build-sim.log; exit 1; }
+      - name: Test in the iPhone simulator
+        run: bash ios/test/run-sim.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flux-ios
+          path: |
+            ios/Flux-iOS.ipa
+            ios/test/out
+            ios/build-*.log
+      - name: Test result
+        run: exit $(cat ios/test/out/exit-code 2>/dev/null || echo 1)
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: flux-ios
+          path: out
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-editor
+          name: Flux for iPhone (full editor)
+          body: |
+            The full Flux editor for iPhone and iPad (iOS 16.4 or newer), for testing.
+            - Flux-iOS.ipa: install it from your PC with Sideloadly and your Apple ID (free accounts: reinstall every 7 days).
+          prerelease: true
+          make_latest: false
+          files: out/Flux-iOS.ipa
