@@ -48,6 +48,13 @@ final class Bridge {
     private var demuxers: [Int: Demux] = [:]
     private var nextDemux = 1
     private let lock = NSLock()
+    private let encQueue = DispatchQueue(label: "flux.encode", qos: .userInitiated)
+    private var encErr: String?
+    private var encPend = 0
+    private let encLock = NSLock()
+    private func setEnc(err: String?, pending: Int?) { encLock.lock(); if err != nil || pending != nil { if pending == 0 { encErr = nil }; if let e = err { encErr = e }; if let p = pending { encPend = p } }; encLock.unlock() }
+    private func addPending(_ n: Int) { encLock.lock(); encPend += n; encLock.unlock() }
+    private func encState() -> (err: String?, pending: Int) { encLock.lock(); defer { encLock.unlock() }; return (encErr, encPend) }
     private lazy var pickers = Pickers(bridge: self)
     private lazy var speech = Speech()
 
@@ -220,12 +227,26 @@ final class Bridge {
         case "muxAudio":
             guard let ex = exporter, let d = Data(base64Encoded: a.s(0), options: .ignoreUnknownCharacters) else { return false }
             return (try? ex.audio(d)) != nil
-        case "encBegin": // the iPhone encodes the picture itself
-            guard let ex = exporter else { return false }
-            do { try ex.beginFrames(w: a.i(0), h: a.i(1), fps: a.d(2), bitrate: a.i(3)); return true } catch { vc?.toast(error.localizedDescription); return false }
+        case "encBegin": // the iPhone encodes the picture itself, on its own queue (never blocking the screen)
+            guard let ex = exporter else { return "No export in progress" }
+            let w = a.i(0), h = a.i(1), fps = a.d(2), br = a.i(3)
+            setEnc(err: nil, pending: 0)
+            var err: String?
+            encQueue.sync { do { try ex.beginFrames(w: w, h: h, fps: fps, bitrate: br) } catch { err = error.localizedDescription } }
+            if let e = err { return e }
+            return true
         case "encFrame":
-            guard let ex = exporter, let d = Data(base64Encoded: a.s(0), options: .ignoreUnknownCharacters) else { return false }
-            do { try ex.frame(d); return true } catch { return false }
+            guard let ex = exporter else { return "No export in progress" }
+            if let e = encState().err { return e }
+            guard let d = Data(base64Encoded: a.s(0), options: .ignoreUnknownCharacters) else { return "Bad frame" }
+            addPending(1)
+            encQueue.async {
+                do { try ex.frame(d) } catch { self.setEnc(err: error.localizedDescription, pending: nil) }
+                self.addPending(-1)
+            }
+            return true
+        case "encPending": return encState().pending
+        case "encError": return encState().err
         case "muxCancel":
             exporter?.cancel(); exporter = nil; return nil
 
@@ -280,6 +301,8 @@ final class Bridge {
             let o = ((try? JSONSerialization.jsonObject(with: Data(a.s(1).utf8))) as? [String: Any]) ?? [:]
             let pr = prog(cb)
             run(cb, on: heavy) {
+                self.encQueue.sync {} // the last frames finish first
+                if let e = self.encState().err { throw Oops(e) }
                 let name = (o["name"] as? String) ?? "Flux video.mp4"
                 let dir = self.cacheDir.appendingPathComponent("exports", isDirectory: true)
                 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
