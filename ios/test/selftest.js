@@ -57,7 +57,7 @@
     const within = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(what + ' timed out')), ms))]);
     try {
       const cfg = await pickVideoCodec(1280, 720, 30, 8e6);
-      note('encoder config ' + JSON.stringify(cfg));
+      note('encoder config (tried for real) ' + JSON.stringify(cfg));
       if (cfg) {
         const chunks = [];
         let encErr = null;

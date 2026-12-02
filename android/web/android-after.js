@@ -18,10 +18,38 @@
   if (typeof pickVideoCodec === 'function') {
     pickVideoCodec = async function (w, h, fps, bitrate) {
       if (typeof VideoEncoder === 'undefined') return null;
-      for (const codec of ['avc1.640033', 'avc1.640028', 'avc1.4D4033', 'avc1.4D0028', 'avc1.42E033', 'avc1.42E028']) {
-        for (const hw of ['prefer-hardware', 'no-preference']) {
-          const cfg = { codec, width: w, height: h, bitrate, framerate: fps, hardwareAcceleration: hw, latencyMode: 'realtime', bitrateMode: 'variable', avc: { format: 'annexb' } };
-          try { const s = await VideoEncoder.isConfigSupported(cfg); if (s.supported) return s.config || cfg; } catch {}
+      const ios = !!window.__FLUX_IOS;
+      // iPhone: a setting can be "supported" and still never give a frame back, so each one is tried for real
+      const works = async (cfg) => {
+        let got = 0, bad = false, enc = null;
+        try {
+          enc = new VideoEncoder({ output: () => { got++; }, error: () => { bad = true; } });
+          enc.configure(cfg);
+          const cv = new OffscreenCanvas(w, h), cx = cv.getContext('2d');
+          for (let i = 0; i < 3; i++) {
+            cx.fillStyle = i ? '#5b3cf5' : '#111'; cx.fillRect(0, 0, w, h);
+            const f = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / fps) }); enc.encode(f, { keyFrame: i === 0 }); f.close();
+          }
+          await Promise.race([enc.flush().catch(() => {}), new Promise((r) => setTimeout(r, 3500))]);
+        } catch { bad = true; }
+        try { enc && enc.state !== 'closed' && enc.close(); } catch {}
+        return got > 0 && !bad;
+      };
+      const codecs = ['avc1.640033', 'avc1.640028', 'avc1.4D4033', 'avc1.4D0028', 'avc1.42E033', 'avc1.42E028'];
+      const modes = ios
+        ? [['no-preference', 'quality'], ['prefer-hardware', 'quality'], ['no-preference', 'realtime'], ['prefer-hardware', 'realtime'], ['prefer-software', 'quality']]
+        : [['prefer-hardware', 'realtime'], ['no-preference', 'realtime']];
+      let tries = 0;
+      for (const [hw, lat] of modes) {
+        for (const codec of codecs) {
+          const cfg = { codec, width: w, height: h, bitrate, framerate: fps, hardwareAcceleration: hw, latencyMode: lat, bitrateMode: 'variable', avc: { format: 'annexb' } };
+          let ok = null;
+          try { const s = await VideoEncoder.isConfigSupported(cfg); if (s.supported) ok = s.config || cfg; } catch {}
+          if (!ok) continue;
+          if (!ios) return ok;
+          if (await works(ok)) { window.__fluxEncoder = ok; return ok; }
+          if (++tries >= 8) return null;
+          break; // this mode hangs: try the next mode rather than every profile
         }
       }
       return null;
