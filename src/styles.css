@@ -1983,3 +1983,44 @@ html.calm .hw-deco *, html.calm .hw-deco *::after { animation: none !important; 
 .clip .cr-clip.sure { background: #ff4d5e; color: #fff; }
 [data-folder] { position: relative; }
 [data-folder] .cr-badge.cr-count { left: auto; right: 6px; bottom: auto; top: 6px; }
+
+/* ===== 7.7: small screens — the editor always fits the window (see v77.js for the step-by-step squeeze) ===== */
+body { grid-template-columns: minmax(0, 1fr); }
+#topbar, #workspace, #timelinePanel, #tlToolbar { min-width: 0; }
+#topbar { overflow: hidden; }
+#transport { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 8px; }
+#transport > * { min-width: 0; }
+#transport .transport-right { overflow: hidden; }
+.save-status { white-space: nowrap; }
+#tlToolbar { overflow: hidden; }
+#tlToolbar .tl-tools { min-width: 0; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
+#tlToolbar .tl-tools::-webkit-scrollbar { display: none; }
+#tlToolbar .tl-tools > *, #tlToolbar .tl-zoom { flex: none; }
+#tlToolbar .tool-btn { white-space: nowrap; }
+/* top bar steps */
+html.tb-1 #topbar { gap: 10px; }
+html.tb-1 .project-name { width: 150px; }
+html.tb-1 #topbar .top-right { gap: 6px; }
+html.tb-2 #btnHome, html.tb-2 #btnAI { font-size: 0; gap: 0; padding-left: 9px; padding-right: 9px; }
+html.tb-2 #btnPremium > span:not(.crown-slot) { display: none; }
+html.tb-2 .project-name { width: 120px; }
+html.tb-3 .save-status > span { display: none; }
+html.tb-3 #topbar .brand-name, html.tb-3 #topbar .brand-caret { display: none !important; }
+html.tb-3 #aspectSelect { max-width: 128px; }
+html.tb-4 .project-name { width: 80px; }
+html.tb-4 #btnExport { font-size: 0; gap: 0; }
+/* timeline toolbar steps: icons only, starting with the long two-line names */
+html.tt-1 #btnRipple, html.tt-1 #btnBalance, html.tt-1 #btnCloseGaps { font-size: 0; gap: 0; }
+html.tt-2 #tlToolbar .tl-tools .tool-btn:not(#btnSplit) { font-size: 0; gap: 0; }
+html.tt-3 #zoomSlider { width: 70px; }
+html.tt-3 #tlToolbar .tl-tools { gap: 2px; }
+html.tt-4 #btnSplit { font-size: 0; gap: 0; }
+html.tt-4 #tlToolbar .tl-divider { margin: 0 2px; }
+/* clip tools: room for the full names */
+.ct-row { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+.ct-btn .ct-lbl { letter-spacing: -.1px; }
+/* small preview: fewer buttons under it so nothing overlaps */
+#viewer { container-type: inline-size; }
+#transport .time { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+@container (max-width: 470px) { #btnStart, #btnEnd, #btnLoop { display: none; } #transport { padding: 0 10px; } }
+@container (max-width: 420px) { #transport .sep, #timeTotal, #btnSnapshot { display: none; } }

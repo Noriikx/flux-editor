@@ -326,7 +326,7 @@
       } catch (e) { return { ok: false, error: e.message === 'cancelled' ? 'cancelled' : 'Saving the video failed.\n' + e.message }; }
       finally { N.keepAwake(false); }
     },
-    exp2Direct: async () => ({ ok: false, error: 'Not on Android' }),
+    exp2Direct: async () => ({ ok: false, error: 'Not on phones' }),
     exp2Cancel: async () => { N.muxCancel(); return true; },
     onExp2Progress: on('exp2'),
     audioExtract: async ({ file, start, dur, speed }) => pcm(file, start, dur, speed, 48000, 2),
@@ -420,7 +420,7 @@
     licenseActivate: async () => ({ error: 'Premium keys aren’t available yet.' }),
     licenseValidate: async () => ({ offline: true }),
     appVersion: async () => VERSION,
-    platform: 'android',
+    platform: window.__FLUX_IOS ? 'ios' : 'android',
     openExternal: async (url) => { N.openUrl(String(url)); },
     openAdmin: async () => { N.openUrl('https://flux-editor.netlify.app/admin.html'); },
     templatePlaceholders: async () => [],

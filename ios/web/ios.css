@@ -1,0 +1,6 @@
+/* Flux for iPhone & iPad — small extras on top of android.css (the shared phone layout) */
+html, body { -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+body { -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
+/* iOS zooms into text boxes smaller than 16px - keep the page still */
+@media (pointer: coarse) { input, textarea, select { font-size: max(16px, 1em); } }

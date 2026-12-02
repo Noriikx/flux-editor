@@ -32,7 +32,7 @@
   if (typeof _done === 'function') {
     window.exportDone = function (res) {
       if (!res || !res.ok || !res.android) return _done.apply(this, arguments);
-      const box = modal(`<div class="success-icon">${ICON.check}</div><h2>Your video is ready</h2><p class="sub">Saved in your gallery: <b>Movies › Flux</b></p>
+      const box = modal(`<div class="success-icon">${ICON.check}</div><h2>Your video is ready</h2><p class="sub">${window.__FLUX_IOS ? 'Saved in your <b>Photos</b>' : 'Saved in your gallery: <b>Movies › Flux</b>'}</p>
         <div class="footer"><button class="btn ghost" data-a="close">Close</button><button class="btn ghost" data-a="open">Watch</button><button class="btn primary" data-a="share">Share</button></div>`);
       $('[data-a=close]', box).onclick = closeModal;
       $('[data-a=open]', box).onclick = () => { A.N.view(String(res.path), 'video/mp4'); };

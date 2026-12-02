@@ -1,0 +1,8 @@
+# made by build-web.mjs / xcodegen / xcodebuild
+www/
+Flux.xcodeproj/
+build/
+App/Info.plist
+version.txt
+test/out/
+*.ipa

@@ -1,6 +1,11 @@
 /* Flux — changelog. Shown once after an update, and any time from Settings → About. */
 'use strict';
 const CHANGELOG = [
+  { v: '7.7.0', date: '2026-12-01', items: [
+    'Flux now fits small laptop screens (and Windows zoom at 125% or 150%): nothing gets cut off on the right any more',
+    'When space is tight, the top bar and the buttons above the timeline turn into icons (hover them to see what they do), and the preview hides a few extra buttons',
+    'Clip tools show their full names (no more “Tran…”)'
+  ] },
   { v: '7.6.0', date: '2026-11-28', items: [
     'Copyright check for songs: every song you bring in gets a small mark in the media library - a red “!” if it’s copyrighted, an orange “!” if it probably is, a green ✓ if it’s free to use, and a grey “?” if Flux can’t tell. Hover it to see why',
     'Copyrighted songs on the timeline get a “!” too, and media folders show how many copyrighted songs are inside',
