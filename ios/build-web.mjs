@@ -47,8 +47,8 @@ html = html.replace(/<meta http-equiv="Content-Security-Policy" content="[^"]*">
 if (!html.includes(csp)) throw new Error('CSP not replaced');
 html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">');
 html = html.replace('<link rel="stylesheet" href="styles.css">', '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="android.css">\n  <link rel="stylesheet" href="ios.css">\n  <script src="ios-native.js"></script>\n  <script src="android-gen.js"></script>\n  <script src="android-shim.js"></script>');
-html = html.replace('<script src="boot.js"></script>', '<script src="android-after.js"></script>\n  <script src="boot.js"></script>');
-for (const need of ['ios.css', 'ios-native.js', 'android-shim.js', 'android-after.js']) if (!html.includes(need)) throw new Error('could not add ' + need);
+html = html.replace('<script src="boot.js"></script>', '<script src="android-after.js"></script>\n  <script src="ios-after.js"></script>\n  <script src="boot.js"></script>');
+for (const need of ['ios.css', 'ios-native.js', 'android-shim.js', 'android-after.js', 'ios-after.js']) if (!html.includes(need)) throw new Error('could not add ' + need);
 fs.writeFileSync(path.join(www, 'index.html'), html);
 fs.writeFileSync(path.join(here, 'version.txt'), version);
 console.log('Flux', version, 'copied into the iPhone app:', fs.readdirSync(www).length, 'files');

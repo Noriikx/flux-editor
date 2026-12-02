@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import ImageIO
 
 /// Export: the editor encodes every frame (H.264, Annex-B) and mixes the sound (48 kHz stereo floats);
 /// this puts both into an MP4 - the picture is copied as it is, the sound becomes AAC.
@@ -87,6 +88,7 @@ final class Exporter {
     // MARK: - making the MP4
 
     func finish(out: URL, fps: Double, duration: Double, progress: Bridge.Progress) throws {
+        if fw != nil { try finishFrames(out: out, progress: progress); return }
         lock.lock(); try? vh?.close(); try? ah?.close(); vh = nil; ah = nil; lock.unlock()
         if isCancelled { throw Oops("cancelled") }
         try? FileManager.default.removeItem(at: out)
@@ -223,6 +225,143 @@ final class Exporter {
             sem.wait()
             if w.status != .completed { throw w.error ?? Oops("Finishing the MP4 failed") }
         }
+        progress("mux", 1)
+    }
+
+    // MARK: - the iPhone encodes the picture itself (the editor sends every frame as a JPEG)
+
+    private var fw: AVAssetWriter?
+    private var fvin: AVAssetWriterInput?
+    private var fad: AVAssetWriterInputPixelBufferAdaptor?
+    private var fain: AVAssetWriterInput?
+    private var fafmt: CMAudioFormatDescription?
+    private var fadata: Data?
+    private var fOut: URL?
+    private var fFps = 30.0
+    private var fW = 0, fH = 0
+    private var fK = 0
+    private var fApos = 0
+    private var fAtotal = 0
+
+    func beginFrames(w: Int, h: Int, fps: Double, bitrate: Int) throws {
+        lock.lock(); try? vh?.close(); try? ah?.close(); vh = nil; ah = nil; lock.unlock()
+        fW = w; fH = h; fFps = fps > 0 ? fps : 30; fK = 0; fApos = 0
+        let out = dir.appendingPathComponent("frames.mp4")
+        try? FileManager.default.removeItem(at: out)
+        fOut = out
+        let w2 = try AVAssetWriter(outputURL: out, fileType: .mp4)
+        w2.shouldOptimizeForNetworkUse = true
+        let vin = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: w, AVVideoHeightKey: h,
+            AVVideoCompressionPropertiesKey: [
+                AVVideoAverageBitRateKey: max(500_000, bitrate),
+                AVVideoMaxKeyFrameIntervalKey: max(1, Int((fFps * 2).rounded())),
+                AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
+                AVVideoAllowFrameReorderingKey: false,
+                AVVideoExpectedSourceFrameRateKey: fFps,
+            ] as [String: Any],
+        ])
+        vin.expectsMediaDataInRealTime = false
+        let ad = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: vin, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: w, kCVPixelBufferHeightKey as String: h,
+        ])
+        guard w2.canAdd(vin) else { throw Oops("Couldn’t add the picture") }
+        w2.add(vin)
+
+        let adata = try Data(contentsOf: audioFile, options: .alwaysMapped)
+        fAtotal = adata.count / 8
+        if fAtotal > 0 {
+            var asbd = AudioStreamBasicDescription(mSampleRate: 48000, mFormatID: kAudioFormatLinearPCM,
+                                                   mFormatFlags: kLinearPCMFormatFlagIsFloat | kLinearPCMFormatFlagIsPacked,
+                                                   mBytesPerPacket: 8, mFramesPerPacket: 1, mBytesPerFrame: 8, mChannelsPerFrame: 2,
+                                                   mBitsPerChannel: 32, mReserved: 0)
+            var afmt: CMAudioFormatDescription?
+            CMAudioFormatDescriptionCreate(allocator: kCFAllocatorDefault, asbd: &asbd, layoutSize: 0, layout: nil, magicCookieSize: 0,
+                                           magicCookie: nil, extensions: nil, formatDescriptionOut: &afmt)
+            if let af = afmt {
+                let a = AVAssetWriterInput(mediaType: .audio, outputSettings: [
+                    AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 48000.0, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 192_000,
+                ], sourceFormatHint: af)
+                a.expectsMediaDataInRealTime = false
+                if w2.canAdd(a) { w2.add(a); fain = a; fafmt = af; fadata = adata }
+            }
+        }
+        guard w2.startWriting() else { throw w2.error ?? Oops("Couldn’t start the MP4") }
+        w2.startSession(atSourceTime: .zero)
+        fw = w2; fvin = vin; fad = ad
+    }
+
+    private func waitReady(_ i: AVAssetWriterInput) throws {
+        var n = 0
+        while !i.isReadyForMoreMediaData {
+            if fw?.status == .failed { throw fw?.error ?? Oops("Writing the MP4 failed") }
+            usleep(1000); n += 1
+            if n > 20000 { throw Oops("The video encoder stopped answering") }
+        }
+    }
+
+    /// sound up to a moment (in frames at 48 kHz)
+    private func feedAudio(upTo end: Int) throws {
+        guard let a = fain, let af = fafmt, let ad = fadata else { return }
+        let stop = min(end, fAtotal)
+        while fApos < stop {
+            try waitReady(a)
+            let n = min(4096, stop - fApos)
+            let bytes = n * 8
+            var block: CMBlockBuffer?
+            var st = CMBlockBufferCreateWithMemoryBlock(allocator: kCFAllocatorDefault, memoryBlock: nil, blockLength: bytes, blockAllocator: kCFAllocatorDefault,
+                                                        customBlockSource: nil, offsetToData: 0, dataLength: bytes, flags: 0, blockBufferOut: &block)
+            guard st == noErr, let bb = block else { throw Oops("Out of memory") }
+            let from = fApos
+            st = ad.withUnsafeBytes { CMBlockBufferReplaceDataBytes(with: $0.baseAddress! + from * 8, blockBuffer: bb, offsetIntoDestination: 0, dataLength: bytes) }
+            var sb: CMSampleBuffer?
+            st = CMAudioSampleBufferCreateReadyWithPacketDescriptions(allocator: kCFAllocatorDefault, dataBuffer: bb, formatDescription: af, sampleCount: n,
+                                                                      presentationTimeStamp: CMTime(value: CMTimeValue(from), timescale: 48000),
+                                                                      packetDescriptions: nil, sampleBufferOut: &sb)
+            guard st == noErr, let s2 = sb, a.append(s2) else { throw fw?.error ?? Oops("The sound was refused") }
+            fApos += n
+        }
+    }
+
+    func frame(_ jpeg: Data) throws {
+        if isCancelled { throw Oops("cancelled") }
+        guard let w = fw, let vin = fvin, let ad = fad else { throw Oops("No export in progress") }
+        guard let src = CGImageSourceCreateWithData(jpeg as CFData, nil), let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { throw Oops("A frame couldn’t be read") }
+        try feedAudio(upTo: Int((Double(fK + 1) / fFps * 48000).rounded()))
+        try waitReady(vin)
+        guard let pool = ad.pixelBufferPool else { throw w.error ?? Oops("The video encoder isn’t ready") }
+        var pbOut: CVPixelBuffer?
+        CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &pbOut)
+        guard let pb = pbOut else { throw Oops("Out of memory") }
+        CVPixelBufferLockBaseAddress(pb, [])
+        if let ctx = CGContext(data: CVPixelBufferGetBaseAddress(pb), width: fW, height: fH, bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(pb),
+                               space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) {
+            ctx.interpolationQuality = .high
+            ctx.draw(img, in: CGRect(x: 0, y: 0, width: fW, height: fH))
+        }
+        CVPixelBufferUnlockBaseAddress(pb, [])
+        let pts = CMTime(value: CMTimeValue((Double(fK) * 90_000 / fFps).rounded()), timescale: 90_000)
+        guard ad.append(pb, withPresentationTime: pts) else { throw w.error ?? Oops("A video frame was refused") }
+        fK += 1
+    }
+
+    private func finishFrames(out: URL, progress: Bridge.Progress) throws {
+        guard let w = fw, let vin = fvin, let tmp = fOut else { throw Oops("No export in progress") }
+        if isCancelled { w.cancelWriting(); throw Oops("cancelled") }
+        if fK == 0 { w.cancelWriting(); throw Oops("No video frames were made") }
+        try feedAudio(upTo: Int((Double(fK) / fFps * 48000).rounded()))
+        vin.markAsFinished()
+        fain?.markAsFinished()
+        w.endSession(atSourceTime: CMTime(value: CMTimeValue((Double(fK) * 90_000 / fFps).rounded()), timescale: 90_000))
+        let sem = DispatchSemaphore(value: 0)
+        w.finishWriting { sem.signal() }
+        sem.wait()
+        if w.status != .completed { throw w.error ?? Oops("Finishing the MP4 failed") }
+        try? FileManager.default.removeItem(at: out)
+        try FileManager.default.moveItem(at: tmp, to: out)
+        fw = nil; fvin = nil; fad = nil; fain = nil; fadata = nil
+        try? FileManager.default.removeItem(at: dir)
         progress("mux", 1)
     }
 }

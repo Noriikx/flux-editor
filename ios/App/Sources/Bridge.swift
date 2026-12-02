@@ -220,6 +220,12 @@ final class Bridge {
         case "muxAudio":
             guard let ex = exporter, let d = Data(base64Encoded: a.s(0), options: .ignoreUnknownCharacters) else { return false }
             return (try? ex.audio(d)) != nil
+        case "encBegin": // the iPhone encodes the picture itself
+            guard let ex = exporter else { return false }
+            do { try ex.beginFrames(w: a.i(0), h: a.i(1), fps: a.d(2), bitrate: a.i(3)); return true } catch { vc?.toast(error.localizedDescription); return false }
+        case "encFrame":
+            guard let ex = exporter, let d = Data(base64Encoded: a.s(0), options: .ignoreUnknownCharacters) else { return false }
+            do { try ex.frame(d); return true } catch { return false }
         case "muxCancel":
             exporter?.cancel(); exporter = nil; return nil
 
