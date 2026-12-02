@@ -69,7 +69,7 @@ final class EditorViewController: UIViewController, WKUIDelegate, WKNavigationDe
 
     /// runs a bit of JavaScript in the page (from any thread)
     func js(_ code: String) {
-        let run = { [weak self] in self?.web?.evaluateJavaScript(code + ";0", completionHandler: nil) }
+        let run: () -> Void = { [weak self] in self?.web?.evaluateJavaScript(code + ";0", completionHandler: nil) }
         if Thread.isMainThread { run() } else { DispatchQueue.main.async(execute: run) }
     }
 
