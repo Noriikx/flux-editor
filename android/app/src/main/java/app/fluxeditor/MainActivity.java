@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (showLastCrash()) return;
         getWindow().getDecorView().setBackgroundColor(Color.rgb(11, 10, 15));
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(11, 10, 15));
@@ -164,11 +165,12 @@ public class MainActivity extends Activity {
             chooserCallback = null;
             return;
         }
-        bridge.onActivityResult(req, res, data);
+        if (bridge != null) bridge.onActivityResult(req, res, data);
     }
 
     // back: close a window/menu in the editor first, or leave the editor for the project list
     private void handleBack() {
+        if (web == null) { finish(); return; }
         web.evaluateJavascript("(window.fluxBack && window.fluxBack()) ? 'yes' : 'no'", (v) -> {
             if (v == null || !v.contains("yes")) moveTaskToBack(true);
         });
@@ -181,16 +183,18 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         // save right away when the app goes to the background
-        web.evaluateJavascript("try { window.fluxSaveNow && window.fluxSaveNow(); } catch (e) {}", null);
-        web.onPause();
+        if (web != null) {
+            web.evaluateJavascript("try { window.fluxSaveNow && window.fluxSaveNow(); } catch (e) {}", null);
+            web.onPause();
+        }
         super.onPause();
     }
 
     @Override
-    protected void onResume() { super.onResume(); web.onResume(); }
+    protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
 
     @Override
-    protected void onDestroy() { bridge.shutdown(); super.onDestroy(); }
+    protected void onDestroy() { if (bridge != null) bridge.shutdown(); super.onDestroy(); }
 
     /* ---------------- serving files to the editor (with seeking, so long videos play smoothly) ---------------- */
     private WebResourceResponse serveFile(String enc, Map<String, String> headers) {
@@ -291,4 +295,34 @@ public class MainActivity extends Activity {
 
     void js(String code) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); }); }
     @SuppressWarnings("unused") private static void noop(View v) { }
+
+    /** if Flux crashed last time, show why (and let it be copied) before starting again */
+    private boolean showLastCrash() {
+        java.io.File f = FluxApp.crashFile(this);
+        if (!f.exists()) return false;
+        String text;
+        try { text = new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8); } catch (Throwable e) { text = String.valueOf(e); }
+        f.delete();
+        final String report = text;
+        android.widget.TextView tv = new android.widget.TextView(this);
+        tv.setText(report);
+        tv.setTextIsSelectable(true);
+        tv.setTextSize(11);
+        tv.setPadding(40, 20, 40, 20);
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.addView(tv);
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Flux closed last time")
+            .setMessage("Please send this to flux.editing.app@gmail.com so it gets fixed:")
+            .setView(sv)
+            .setCancelable(false)
+            .setNeutralButton("Copy", (d, w) -> {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Flux crash", report));
+                recreate();
+            })
+            .setPositiveButton("Open Flux", (d, w) -> recreate())
+            .show();
+        return true;
+    }
 }
