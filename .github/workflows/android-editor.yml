@@ -90,8 +90,58 @@ jobs:
       - name: Test result
         run: exit $(cat test-out/exit-code 2>/dev/null || echo 1)
 
+  # the real app file (the one people install) on old and new Android: it must open and stay open
+  launch:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 29, 31, 35]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: flux-android
+          path: out
+      - name: Let the emulator use hardware speed-up
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open Flux on Android API ${{ matrix.api }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          ram-size: 3072M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            mkdir -p ${{ github.workspace }}/launch
+            adb install -r ${{ github.workspace }}/out/Flux-Editor-Android.apk
+            adb logcat -c || true
+            adb shell am start -W -n app.flux.editor/app.fluxeditor.MainActivity
+            sleep 25
+            adb shell pidof app.flux.editor > ${{ github.workspace }}/launch/pid.txt || true
+            adb exec-out screencap -p > ${{ github.workspace }}/launch/screen-${{ matrix.api }}.png || true
+            adb logcat -d -b crash > ${{ github.workspace }}/launch/crash-${{ matrix.api }}.txt || true
+            adb logcat -d > ${{ github.workspace }}/launch/logcat-${{ matrix.api }}.txt || true
+      - name: Did it stay open?
+        run: |
+          echo "--- crash log (API ${{ matrix.api }}) ---"
+          cat launch/crash-${{ matrix.api }}.txt || true
+          grep -E "AndroidRuntime|FATAL|Process: app.flux|Caused by|at app\.fluxeditor" launch/logcat-${{ matrix.api }}.txt | head -80 || true
+          echo "--- pid: $(cat launch/pid.txt) ---"
+          test -s launch/pid.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch-${{ matrix.api }}
+          path: launch
+
   release:
-    needs: [build, test]
+    needs: [build, test, launch]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
